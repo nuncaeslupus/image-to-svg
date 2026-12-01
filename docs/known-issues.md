@@ -24,13 +24,17 @@ wrong.
 
 **Findings (2026-12-01)**
 
-- Hypothesis 1 is ruled out: `src/lib/quantize.test.ts` feeds `medianCutPalette` and
-  `quantizeRgba` a synthetic grayscale ramp (clean and with noise, N = 2..16) and every
-  color has R=G=B within 3. Bucketing, bucket averaging and `dominantColor` are neutral
-  and never add chroma; they only return colors that exist in the input.
-- So a beige/tan result means the pixels reaching quantize are already tinted. That
-  points at hypothesis 2 (canvas `getImageData` / color-space conversion on the
-  `ImageBitmap` draw in `computePaletteInfo` and `bitmapToRgba`) or at a source photo
-  that is not truly gray (e.g. sepia / warm skin tones). Neither is testable under
+- Hypothesis 1 is ruled out for exact-gray input: `src/lib/quantize.test.ts` feeds
+  `medianCutPalette` grayscale ramps (R=G=B per pixel, clean and with noise, at
+  N = 2, 3, 4, 6, 8 and 16), and `quantizeRgba` a noisy ramp at N = 2; every color
+  has R, G and B within 3. Bucket averages are rounded means, so they can be colors
+  not in the input, but on gray input they stay gray. Near-gray input (small
+  per-channel differences) is not covered, so a cast from bucketing or the
+  dominant-bucket pick on such a photo is not ruled out.
+- So a beige/tan result most likely means the pixels reaching quantize are already
+  tinted, or the photo is near-gray rather than gray. That points at hypothesis 2
+  (canvas `getImageData` / color-space conversion on the `ImageBitmap` draw in
+  `computePaletteInfo` and `bitmapToRgba`) or at a source photo that is not truly
+  gray (e.g. sepia / warm skin tones). Neither is testable under
   jsdom. Next step: load the reporter's image in a real browser and compare sampled
   pixel values against the source file.
