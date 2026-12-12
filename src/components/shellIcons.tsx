@@ -2,9 +2,9 @@
  * Inline Feather/Lucide-style icons for the app shell (logo, theme toggle,
  * privacy lock, stepper tool icons).
  */
-import type { JSX, ComponentChildren } from "preact";
+import type { ComponentChildren, SVGAttributes } from "preact";
 
-type IconProps = JSX.SVGAttributes<SVGSVGElement> & { size?: number };
+type IconProps = SVGAttributes<SVGSVGElement> & { size?: number };
 
 function Stroke({ size = 24, children, ...rest }: IconProps & { children: ComponentChildren }) {
   return (

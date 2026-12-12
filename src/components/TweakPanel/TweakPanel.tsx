@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedKeyboardEvent } from "preact";
 import type { TweakValues, BackgroundMode } from "../../lib/tweakPipeline";
 import type { PaletteSize } from "../../lib/traceProtocol";
 import { RADIOGROUP_KEYS, nextRovingIndex } from "../../lib/rovingFocus";
@@ -102,7 +102,7 @@ export function TweakPanel({
   // next/previous radio (wrapping), independent of which one currently has
   // focus — shared by the Colors list and the Background segmented control.
   function handleRadioKeyDown<T>(
-    event: JSX.TargetedKeyboardEvent<HTMLDivElement>,
+    event: TargetedKeyboardEvent<HTMLDivElement>,
     options: readonly T[],
     currentIndex: number,
     select: (option: T) => void,

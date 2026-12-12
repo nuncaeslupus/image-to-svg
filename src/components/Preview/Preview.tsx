@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, TargetedKeyboardEvent, TargetedPointerEvent } from "preact";
 import { ZoomInIcon, ZoomOutIcon } from "../Editor/icons";
 import { useI18n } from "../../lib/i18n";
 import styles from "./Preview.module.css";
@@ -98,7 +98,7 @@ export function Preview({ title, tracedSvg, originalImage, caption, busy }: Prev
       y: number;
     };
   } | null>(null);
-  function onPanDown(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onPanDown(event: TargetedPointerEvent<HTMLDivElement>) {
     if (!pannable) return;
     panRef.current = {
       pointerId: event.pointerId,
@@ -108,7 +108,7 @@ export function Preview({ title, tracedSvg, originalImage, caption, busy }: Prev
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
-  function onPanMove(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onPanMove(event: TargetedPointerEvent<HTMLDivElement>) {
     const d = panRef.current;
     if (!d || d.pointerId !== event.pointerId) return;
     const rect = boxRef.current?.getBoundingClientRect();
@@ -119,21 +119,21 @@ export function Preview({ title, tracedSvg, originalImage, caption, busy }: Prev
       y: clamp(d.startPan.y + (event.clientY - d.startY), -maxY, maxY),
     });
   }
-  function onPanUp(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onPanUp(event: TargetedPointerEvent<HTMLDivElement>) {
     if (panRef.current?.pointerId === event.pointerId) panRef.current = null;
   }
 
   // Space/Enter mirrors the pointer hold: press-and-hold reveals the
   // original, release (or losing focus mid-hold) reverts to the trace.
   // `repeat` is guarded so OS key-repeat doesn't spam state updates.
-  function handleKeyDown(event: JSX.TargetedKeyboardEvent<HTMLButtonElement>) {
+  function handleKeyDown(event: TargetedKeyboardEvent<HTMLButtonElement>) {
     if (event.repeat) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       setShowOriginal(true);
     }
   }
-  function handleKeyUp(event: JSX.TargetedKeyboardEvent<HTMLButtonElement>) {
+  function handleKeyUp(event: TargetedKeyboardEvent<HTMLButtonElement>) {
     if (event.key === " " || event.key === "Enter") {
       setShowOriginal(false);
     }

@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   applyViewBoxOverride,
@@ -181,7 +181,7 @@ export function Export({ svg, defaultFileName, defaultWidth, defaultHeight }: Ex
     setUnit(next);
   }
 
-  function handleWidthInput(event: JSX.TargetedEvent<HTMLInputElement>) {
+  function handleWidthInput(event: TargetedEvent<HTMLInputElement>) {
     const value = event.currentTarget.value;
     setWStr(value);
     const px = parsePx(value, base.w, unit);
@@ -194,7 +194,7 @@ export function Export({ svg, defaultFileName, defaultWidth, defaultHeight }: Ex
     }
   }
 
-  function handleHeightInput(event: JSX.TargetedEvent<HTMLInputElement>) {
+  function handleHeightInput(event: TargetedEvent<HTMLInputElement>) {
     const value = event.currentTarget.value;
     setHStr(value);
     const px = parsePx(value, base.h, unit);

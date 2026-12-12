@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { JSX } from "preact";
+import type { TargetedPointerEvent } from "preact";
 import {
   IDENTITY_TRANSFORM,
   isIdentityTransform,
@@ -291,7 +291,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
   const rotateDragRef = useRef<{ pointerId: number; cx: number; cy: number; start: number } | null>(
     null,
   );
-  function onRotateDown(event: JSX.TargetedPointerEvent<HTMLButtonElement>) {
+  function onRotateDown(event: TargetedPointerEvent<HTMLButtonElement>) {
     const bbox = bboxRef.current;
     if (!bbox) return;
     event.stopPropagation();
@@ -307,7 +307,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     setRotatingLive(true);
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
-  function onRotateMove(event: JSX.TargetedPointerEvent<HTMLButtonElement>) {
+  function onRotateMove(event: TargetedPointerEvent<HTMLButtonElement>) {
     const d = rotateDragRef.current;
     if (!d || d.pointerId !== event.pointerId) return;
     const ang = Math.atan2(event.clientY - d.cy, event.clientX - d.cx);
@@ -317,7 +317,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     const delta = (Math.atan2(Math.sin(diff), Math.cos(diff)) * 180) / Math.PI;
     setDraftRotation(snapRotation(committed.rotation + delta, shiftHeld, ctrlHeld));
   }
-  function onRotateUp(event: JSX.TargetedPointerEvent<HTMLButtonElement>) {
+  function onRotateUp(event: TargetedPointerEvent<HTMLButtonElement>) {
     const d = rotateDragRef.current;
     if (!d || d.pointerId !== event.pointerId) return;
     rotateDragRef.current = null;
@@ -337,7 +337,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     startX: number;
     startY: number;
   } | null>(null);
-  function onCropDown(handle: Handle, event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onCropDown(handle: Handle, event: TargetedPointerEvent<HTMLDivElement>) {
     event.stopPropagation();
     cropDragRef.current = {
       pointerId: event.pointerId,
@@ -348,14 +348,14 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
-  function onCropMove(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onCropMove(event: TargetedPointerEvent<HTMLDivElement>) {
     const d = cropDragRef.current;
     if (!d || d.pointerId !== event.pointerId) return;
     const dxN = dispW ? (event.clientX - d.startX) / (dispW * zoom) : 0;
     const dyN = dispH ? (event.clientY - d.startY) / (dispH * zoom) : 0;
     setDraftCrop(moveCropHandle(d.startRect, d.handle, dxN, dyN));
   }
-  function onCropUp(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onCropUp(event: TargetedPointerEvent<HTMLDivElement>) {
     const d = cropDragRef.current;
     if (!d || d.pointerId !== event.pointerId) return;
     cropDragRef.current = null;
@@ -371,7 +371,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     startY: number;
     startPan: { x: number; y: number };
   } | null>(null);
-  function onStageDown(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onStageDown(event: TargetedPointerEvent<HTMLDivElement>) {
     if (!panning) return;
     panRef.current = {
       pointerId: event.pointerId,
@@ -381,7 +381,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
-  function onStageMove(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onStageMove(event: TargetedPointerEvent<HTMLDivElement>) {
     const d = panRef.current;
     if (!d || d.pointerId !== event.pointerId) return;
     const rect = stageRef.current?.getBoundingClientRect();
@@ -392,7 +392,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
       y: clamp(d.startPan.y + (event.clientY - d.startY), -maxY, maxY),
     });
   }
-  function onStageUp(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onStageUp(event: TargetedPointerEvent<HTMLDivElement>) {
     if (panRef.current?.pointerId === event.pointerId) panRef.current = null;
   }
 

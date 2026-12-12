@@ -4,9 +4,9 @@
  * dependency (keeps the bundle small, per status/plan.md's technology
  * choices). Each renders at `1em` so it inherits the button's font size.
  */
-import type { JSX } from "preact";
+import type { SVGAttributes } from "preact";
 
-type IconProps = JSX.SVGAttributes<SVGSVGElement>;
+type IconProps = SVGAttributes<SVGSVGElement>;
 
 function baseProps(props: IconProps): IconProps {
   return {

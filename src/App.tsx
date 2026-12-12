@@ -11,7 +11,7 @@ import {
   ExportStepIcon,
   RestartIcon,
 } from "./components/shellIcons";
-import { Fragment, type FunctionComponent, type JSX } from "preact";
+import { Fragment, type FunctionComponent, type TargetedKeyboardEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useI18n } from "./lib/i18n";
 import { SiteHeader, SiteFooter } from "./components/Chrome";
@@ -96,7 +96,7 @@ export function App() {
   // is inside the dialog (it's focused on open), so Escape is always reachable;
   // Tab/Shift+Tab wrap between the first and last focusable so focus can't
   // escape to the page behind the modal.
-  function handleDialogKeyDown(event: JSX.TargetedKeyboardEvent<HTMLDivElement>) {
+  function handleDialogKeyDown(event: TargetedKeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
       setConfirmingStartOver(false);
       return;

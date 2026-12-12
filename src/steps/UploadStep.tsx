@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import type { JSX } from "preact";
+import type { TargetedDragEvent, TargetedEvent } from "preact";
 import type { Wizard } from "../lib/wizard";
 import { decodeImage, ImageDecodeError, SUPPORTED_IMAGE_MIME_TYPES } from "../lib/imageDecode";
 import { ReplaceIcon, UploadTrayIcon, XIcon } from "../components/shellIcons";
@@ -90,7 +90,7 @@ export function UploadStep({ wizard }: { wizard: Wizard }) {
     canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
   }, [image]);
 
-  const handleInputChange = (event: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleInputChange = (event: TargetedEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (file) {
@@ -98,7 +98,7 @@ export function UploadStep({ wizard }: { wizard: Wizard }) {
     }
   };
 
-  const handleDrop = (event: JSX.TargetedDragEvent<HTMLButtonElement>) => {
+  const handleDrop = (event: TargetedDragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     // Keep this drop from also reaching the window-level fallback listener
     // above, which would otherwise decode the same file a second time.
@@ -111,7 +111,7 @@ export function UploadStep({ wizard }: { wizard: Wizard }) {
     }
   };
 
-  const handleDragOver = (event: JSX.TargetedDragEvent<HTMLButtonElement>) => {
+  const handleDragOver = (event: TargetedDragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     if (!isDecoding) setIsDragOver(true);
   };

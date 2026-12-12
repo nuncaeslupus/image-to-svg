@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { LANGUAGES, useI18n, type Lang } from "../lib/i18n";
 import { ChevronRightIcon } from "./shellIcons";
 import styles from "./LanguageSelect.module.css";
@@ -24,7 +24,7 @@ export function LanguageSelect() {
         className={styles.select}
         value={lang}
         aria-label={m.language}
-        onChange={(event: JSX.TargetedEvent<HTMLSelectElement>) => {
+        onChange={(event: TargetedEvent<HTMLSelectElement>) => {
           const next = event.currentTarget.value as Lang;
           if (next !== lang) location.assign(langHref(next));
         }}
