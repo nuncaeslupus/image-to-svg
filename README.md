@@ -6,6 +6,7 @@
 [![CI](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/ci.yml)
 [![Deploy](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/deploy.yml/badge.svg)](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/deploy.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/nuncaeslupus/image-to-svg/badge)](https://securityscorecards.dev/viewer/?uri=github.com/nuncaeslupus/image-to-svg)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18051/badge)](https://www.bestpractices.dev/projects/18051)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/nuncaeslupus/image-to-svg)
 [![Context7](https://img.shields.io/badge/Context7-docs-0a7cff)](https://context7.com/nuncaeslupus/image-to-svg)
