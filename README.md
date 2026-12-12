@@ -5,6 +5,9 @@
 <!-- /claude-arsenal:attribution -->
 [![CI](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/ci.yml)
 [![Deploy](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/deploy.yml/badge.svg)](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/deploy.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/nuncaeslupus/image-to-svg/badge)](https://securityscorecards.dev/viewer/?uri=github.com/nuncaeslupus/image-to-svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/nuncaeslupus/image-to-svg)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/nuncaeslupus/image-to-svg/main/docs/hero.png" width="100%" alt="Image to SVG: a pixelated landscape picture goes through upload, edit, trace and export, and comes out as clean vector paths with the pen tool's anchors on one ridge; free, private, no ads, and works offline">
@@ -63,6 +66,15 @@ A wizard: **Upload, Edit, Trace, Export**.
   background and size changes edit the SVG without retracing.
   Export retraces once at full resolution.
 - **Private and offline:** a static site on GitHub Pages, installable as a PWA.
+
+## Why this, not X
+
+| | image-to-svg | When the alternative is the better pick |
+|---|---|---|
+| **[Potrace](https://potrace.sourceforge.net/)** | Colour tracing in the browser, no install | Potrace is a well-regarded tracer for black-and-white shapes (logos, line art, scans); use it for that, or when you need a CLI or library |
+| **[Inkscape](https://inkscape.org/) Trace Bitmap** | Nothing to install; quick crop, rotate and trace in one page | Inkscape when you want to keep editing the paths in a full vector editor |
+| **[vectorizer.ai](https://vectorizer.ai/)** | Free, no account, and the image never leaves your device | A hosted AI service may give cleaner results on difficult images; check its pricing and privacy terms |
+| **[VTracer](https://github.com/visioncortex/vtracer) CLI** | Same engine, with sliders, live preview and size controls instead of flags | The CLI for batch or scripted conversion, which this site does not offer |
 
 ## How it works
 

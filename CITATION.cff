@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "image-to-svg"
+abstract: "Free, browser-based raster-to-SVG converter. Everything runs client-side."
+authors:
+  - alias: nuncaeslupus
+repository-code: "https://github.com/nuncaeslupus/image-to-svg"
+url: "https://nuncaeslupus.github.io/image-to-svg/"
+license: MIT
+version: 0.1.0
