@@ -17,6 +17,7 @@ function setAttr(openTag: string, name: string, value: string): string {
   // stricter `name="..."` pattern would miss those forms and append a second
   // copy of the attribute, producing invalid duplicate-attribute markup. The
   // name stays case-sensitive on purpose — SVG attribute names are (`viewBox`).
+  // eslint-disable-next-line security/detect-non-literal-regexp -- `name` is only ever the literals "viewBox", "width" or "height" from applyViewBoxOverride, never user input
   const attrRegex = new RegExp(`\\s${name}\\s*=\\s*["'][^"']*["']`);
   // Function replacers so a `$`/`$&`/`$1` in `value` is inserted verbatim, not
   // interpreted as a String.replace substitution pattern (a viewBox override

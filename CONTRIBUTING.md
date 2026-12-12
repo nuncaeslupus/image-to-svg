@@ -39,3 +39,9 @@ for them.
 
 By contributing you agree that your contribution is licensed under the MIT
 licence, the same as the rest of the project.
+
+## Secure development
+
+- `npm run lint` runs `eslint-plugin-security` with its rules at error level, except `detect-object-injection`, which is off because it flags all pixel-buffer indexing; a suppression needs a comment saying why that line is safe.
+- `tests/lib/inputFuzz.test.ts` fuzzes `decodeImage` and the SVG helpers with `fast-check`: they must succeed or fail with `ImageDecodeError`, never crash.
+- Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public issue.

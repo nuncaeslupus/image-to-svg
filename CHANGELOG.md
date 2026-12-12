@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Security lint rules (`eslint-plugin-security`) and a `fast-check` fuzz test for image decoding and SVG helpers.
 - Browser-based raster-to-SVG converter running the VTracer engine as WebAssembly
   on the user's device: no server, no upload, works offline as a PWA.
 - Wizard flow: Upload, Edit (crop, rotate, zoom), Trace, Export.
