@@ -1,0 +1,41 @@
+# Contributing to image-to-svg
+
+> **Issues are welcome; pull requests are not accepted for now.** This project is
+> maintained by one person who reviews and writes every change themselves, so
+> outside pull requests are closed without review. If you have a fix, describe it
+> in an [issue](https://github.com/nuncaeslupus/image-to-svg/issues/new/choose) — a snippet
+> or diff pasted there is fine, and you will be credited if it is used. Security
+> problems: see [SECURITY.md](SECURITY.md). The rest of this page describes how the
+> project is built, for reference.
+
+## Getting set up
+
+```bash
+npm install
+npm run dev     # local dev server
+make ci         # format check, lint, typecheck, unit tests, build test
+```
+
+Node.js as in `.nvmrc` / `package.json` `engines`. Everything runs in the
+browser; there is no server to set up.
+
+## What a change should look like
+
+* **Commits** follow [Conventional Commits](https://www.conventionalcommits.org)
+  — `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`.
+* **Tests carry their reasoning.** Tracing and quantizing bugs are visual, so
+  a test should say in a comment which image went wrong.
+* **Known problems** are listed in [`docs/known-issues.md`](docs/known-issues.md);
+  check it before reporting.
+* CI (`.github/workflows/ci.yml`) runs the same gate as `make ci`.
+
+## Reporting a bug
+
+Please include **the input image** (or a small one that shows the same problem),
+the trace settings you used, and your browser and OS. The issue template asks
+for them.
+
+## Licence
+
+By contributing you agree that your contribution is licensed under the MIT
+licence, the same as the rest of the project.

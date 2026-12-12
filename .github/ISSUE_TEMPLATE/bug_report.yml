@@ -1,0 +1,23 @@
+name: Bug report
+description: The converter produced a wrong result or something broke
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. Attach the input image if you can (or a small one that shows the same problem).
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Trace settings
+      description: Colors, Smoothness, Detail, Contrast and background used.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Firefox 130 on Linux
+    validations:
+      required: true

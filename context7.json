@@ -1,0 +1,15 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "image-to-svg",
+  "description": "Free, browser-based raster-to-SVG converter using VTracer compiled to WebAssembly. Everything runs client-side.",
+  "folders": ["docs", "src"],
+  "excludeFolders": [
+    "tests",
+    "node_modules",
+    "dist",
+    "claude-arsenal",
+    "arsenal",
+    "vtracer-wasm",
+    "docs/superpowers"
+  ]
+}
