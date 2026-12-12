@@ -1,0 +1,29 @@
+version: 2
+
+# Monthly, one grouped PR per ecosystem: pinned action SHAs and locked
+# dependencies still pick up security fixes.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns:
+          - "*"
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns:
+          - "*"
+  - package-ecosystem: cargo
+    directory: /vtracer-wasm
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns:
+          - "*"
