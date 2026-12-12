@@ -5,7 +5,7 @@
 <!-- /claude-arsenal:attribution -->
 [![CI](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/ci.yml/badge.svg)](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/ci.yml)
 [![Deploy](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/deploy.yml/badge.svg)](https://github.com/nuncaeslupus/image-to-svg/actions/workflows/deploy.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/nuncaeslupus/image-to-svg/badge)](https://securityscorecards.dev/viewer/?uri=github.com/nuncaeslupus/image-to-svg)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nuncaeslupus/image-to-svg/badge)](https://scorecard.dev/viewer/?uri=github.com/nuncaeslupus/image-to-svg)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18051/badge)](https://www.bestpractices.dev/projects/18051)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/nuncaeslupus/image-to-svg)
