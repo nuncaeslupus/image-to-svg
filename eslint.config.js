@@ -5,7 +5,17 @@ import globals from "globals";
 import security from "eslint-plugin-security";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "src/wasm", "vtracer-wasm/target", "vtracer-wasm/pkg", ".claude", "claude-arsenal"] },
+  {
+    ignores: [
+      "dist",
+      "node_modules",
+      "src/wasm",
+      "vtracer-wasm/target",
+      "vtracer-wasm/pkg",
+      ".claude",
+      "claude-arsenal",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   security.configs.recommended,
