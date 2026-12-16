@@ -40,11 +40,14 @@ ci: lint typecheck test test-build
 hero:
 	uv run --with pillow python scripts/hero.py
 
-# Record the README demo GIF, demo/demo.gif (needs ffmpeg; Chromium via Playwright).
-demo: ## record the README demo GIF, demo/demo.gif
+# Render the README promo video, demo/demo.gif + demo/demo.mp4. Drives the real app
+# (vite preview of the production build) to produce the pictures it shows, then
+# renders demo/storyboard.json. Needs ffmpeg and Playwright's Chromium.
+demo: ## render the README promo video, demo/demo.gif + demo/demo.mp4
 	npm ci
-	npx playwright install --with-deps chromium
-	node demo/record.mjs
+	npm run build
+	node demo/prep.mjs
+	node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --gif-fps 10
 
 clean:
 	rm -rf dist node_modules

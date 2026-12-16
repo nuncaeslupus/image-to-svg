@@ -61,5 +61,7 @@ tmp/*-notes.md
 
 tmp/.arsenal-sessions/
 
-# Demo GIF is recorded by `make demo` and published to the `demo` branch
+# Demo video is rendered by `make demo` and published to the `demo` branch
 demo/demo.gif
+demo/demo.mp4
+demo/build/
