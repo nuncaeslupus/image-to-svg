@@ -22,6 +22,8 @@ paywall or an upload. image-to-svg runs the [VTracer](https://github.com/visionc
 engine as WebAssembly on your own device: no server, no upload limit, no account,
 and it keeps working offline once loaded.
 
+<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/image-to-svg/demo/demo.gif" alt="The image-to-svg wizard loading a sample landscape picture, tracing it to vector shapes, comparing it with the original, and opening the export panel with size, path count and download" width="820"></p>
+
 ## Quick start
 
 Open **<https://nuncaeslupus.github.io/image-to-svg/>** (Spanish:

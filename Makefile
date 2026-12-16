@@ -1,4 +1,4 @@
-.PHONY: install dev build preview test test-watch test-build lint format format-check typecheck ci clean hero
+.PHONY: install dev build preview test test-watch test-build lint format format-check typecheck ci clean hero demo
 
 install:
 	npm install
@@ -39,6 +39,12 @@ ci: lint typecheck test test-build
 # Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium + uv).
 hero:
 	uv run --with pillow python scripts/hero.py
+
+# Record the README demo GIF, demo/demo.gif (needs ffmpeg; Chromium via Playwright).
+demo: ## record the README demo GIF, demo/demo.gif
+	npm ci
+	npx playwright install --with-deps chromium
+	node demo/record.mjs
 
 clean:
 	rm -rf dist node_modules
