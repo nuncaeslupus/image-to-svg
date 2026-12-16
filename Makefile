@@ -1,4 +1,4 @@
-.PHONY: install dev build preview test test-watch test-build lint format format-check typecheck ci clean hero
+.PHONY: install dev build preview test test-watch test-build lint format format-check typecheck ci clean hero demo
 
 install:
 	npm install
@@ -39,6 +39,15 @@ ci: lint typecheck test test-build
 # Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium + uv).
 hero:
 	uv run --with pillow python scripts/hero.py
+
+# Render the README promo video, demo/demo.gif + demo/demo.mp4. Drives the real app
+# (vite preview of the production build) to produce the pictures it shows, then
+# renders demo/storyboard.json. Needs ffmpeg and Playwright's Chromium.
+demo: ## render the README promo video, demo/demo.gif + demo/demo.mp4
+	npm ci
+	npm run build
+	node demo/prep.mjs
+	node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --gif-fps 10
 
 clean:
 	rm -rf dist node_modules
