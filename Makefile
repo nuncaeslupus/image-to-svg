@@ -43,11 +43,10 @@ hero:
 # Render the README promo video, demo/demo.gif + demo/demo.mp4. Drives the real app
 # (vite preview of the production build) to produce the pictures it shows, then
 # renders demo/storyboard.json. Needs ffmpeg and Playwright's Chromium.
-demo: ## render the README promo video, demo/demo.gif + demo/demo.mp4
-	npm ci
-	npm run build
-	node demo/prep.mjs
-	node demo/promo.cjs demo/storyboard.json --out demo/demo --gif-width 800 --gif-fps 10
+REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec
+
+demo: ## render the README promo GIF, demo/demo.gif, from demo/board.yaml with reelspec
+	uvx --from $(REELSPEC) reelspec render demo/board.yaml --format gif -o demo/demo
 
 clean:
 	rm -rf dist node_modules
