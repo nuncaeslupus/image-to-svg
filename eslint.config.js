@@ -8,7 +8,6 @@ export default tseslint.config(
   {
     ignores: [
       "dist",
-      "demo/promo.cjs", // shared promo renderer, vendored as-is
       "demo/build",
       "node_modules",
       "src/wasm",
