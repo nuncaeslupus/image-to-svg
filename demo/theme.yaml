@@ -1,0 +1,24 @@
+# Imported by `reelspec brand import` from i2s.css; check it with a board.
+name: theme
+extends: default
+palette:
+  bg: '#101417'
+  ink: '#e9eef1'
+  accent: '#34c9bb'
+  panel: '#1d242a'
+  dim: '#98a4ae'
+brand:
+  lock:
+  - palette
+  - fonts
+  allow:
+  - bg
+  - transition
+  - pace
+  - layout
+  - motion
+fonts:
+  heading: "google:Onest:600,700,800"
+  body: "google:Onest:400,500,600"
+  ui: "google:Onest:400,500,600"
+  code: "google:IBM Plex Mono:400"
