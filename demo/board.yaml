@@ -4,6 +4,7 @@ description: >-
   Raster to SVG in the browser: a pixelated picture traced into clean vectors, a zoom
   showing the sharp edges, the four steps, and nothing uploaded.
 preset: readme-gif
+theme: theme.yaml
 defaults: { transition: fade, pace: hold }
 scenes:
   # 1. What it does.
@@ -28,7 +29,7 @@ scenes:
         - { id: win, type: frame-browser, skin: chrome, url: nuncaeslupus.github.io/image-to-svg, title: image-to-svg, at: [40, 16, 720, 418] }
         - { id: png, type: image, in: win, src: assets/photo.png, at: [40, 36, 280, 175] }
         - { id: pngl, type: text, in: win, text: photo.png, font: code, size: 18, align: center, at: [40, 222, 280, 26] }
-        - { id: slot, type: shape, in: win, fill: none, stroke: "#9ca3af", dash: [6, 4], radius: 6, at: [400, 36, 280, 175] }
+        - { id: slot, type: shape, in: win, fill: none, stroke: dim, dash: [6, 4], radius: 6, at: [400, 36, 280, 175] }
         - { id: arr, type: icon, in: win, name: arrow-right, at: [340, 103, 40, 40] }
         - { id: svg, type: image, in: win, src: assets/photo.svg, at: [400, 36, 280, 175] }
         - { id: svgl, type: text, in: win, text: photo.svg, font: code, size: 18, align: center, at: [400, 222, 280, 26] }
@@ -65,18 +66,18 @@ scenes:
       elements:
         - { id: head, type: text, text: "Upload, edit, trace, export", font: heading, size: 34, weight: 700, align: center, at: [0, 100, 800, 46] }
         - { id: i1, type: icon, name: upload, color: accent, at: [95, 190, 40, 40] }
-        - { id: b1, type: shape, fill: "#1e2540", stroke: accent, stroke-width: 2, radius: 12, at: [40, 250, 150, 66] }
+        - { id: b1, type: shape, fill: panel, stroke: accent, stroke-width: 2, radius: 12, at: [40, 250, 150, 66] }
         - { id: l1, type: text, text: Upload, font: heading, size: 26, weight: 700, align: center, at: [40, 265, 150, 36] }
         - { id: i2, type: icon, name: pencil, color: accent, at: [285, 190, 40, 40] }
-        - { id: b2, type: shape, fill: "#1e2540", stroke: accent, stroke-width: 2, radius: 12, at: [230, 250, 150, 66] }
+        - { id: b2, type: shape, fill: panel, stroke: accent, stroke-width: 2, radius: 12, at: [230, 250, 150, 66] }
         - { id: l2, type: text, text: Edit, font: heading, size: 26, weight: 700, align: center, at: [230, 265, 150, 36] }
         - { id: c2, type: connector, from: b1.right, to: b2.left, stroke: accent }
         - { id: i3, type: icon, name: sparkles, color: accent, at: [475, 190, 40, 40] }
-        - { id: b3, type: shape, fill: "#1e2540", stroke: accent, stroke-width: 2, radius: 12, at: [420, 250, 150, 66] }
+        - { id: b3, type: shape, fill: panel, stroke: accent, stroke-width: 2, radius: 12, at: [420, 250, 150, 66] }
         - { id: l3, type: text, text: Trace, font: heading, size: 26, weight: 700, align: center, at: [420, 265, 150, 36] }
         - { id: c3, type: connector, from: b2.right, to: b3.left, stroke: accent }
         - { id: i4, type: icon, name: download, color: accent, at: [665, 190, 40, 40] }
-        - { id: b4, type: shape, fill: "#1e2540", stroke: accent, stroke-width: 2, radius: 12, at: [610, 250, 150, 66] }
+        - { id: b4, type: shape, fill: panel, stroke: accent, stroke-width: 2, radius: 12, at: [610, 250, 150, 66] }
         - { id: l4, type: text, text: Export, font: heading, size: 26, weight: 700, align: center, at: [610, 265, 150, 36] }
         - { id: c4, type: connector, from: b3.right, to: b4.left, stroke: accent }
       timeline:
