@@ -71,6 +71,14 @@ A wizard: **Upload, Edit, Trace, Export**.
   Export retraces once at full resolution.
 - **Private and offline:** a static site on GitHub Pages, installable as a PWA.
 
+## How it works
+
+The tracer sits behind a `bitmap -> SVG` interface (`src/lib/traceProtocol.ts`).
+The engine is VTracer compiled to WASM from `vtracer-wasm/` and shipped in
+`src/wasm/`. The sliders are translated to VTracer's native options in
+`src/lib/paramTranslation.ts`; a fixed color count is enforced by quantizing the
+pixels before tracing (`src/lib/quantize.ts`).
+
 ## Why this, not X
 
 | | image-to-svg | When the alternative is the better pick |
@@ -79,14 +87,6 @@ A wizard: **Upload, Edit, Trace, Export**.
 | **[Inkscape](https://inkscape.org/) Trace Bitmap** | Nothing to install; quick crop, rotate and trace in one page | Inkscape when you want to keep editing the paths in a full vector editor |
 | **[vectorizer.ai](https://vectorizer.ai/)** | Free, no account, and the image never leaves your device | A hosted AI service may give cleaner results on difficult images; check its pricing and privacy terms |
 | **[VTracer](https://github.com/visioncortex/vtracer) CLI** | Same engine, with sliders, live preview and size controls instead of flags | The CLI for batch or scripted conversion, which this site does not offer |
-
-## How it works
-
-The tracer sits behind a `bitmap -> SVG` interface (`src/lib/traceProtocol.ts`).
-The engine is VTracer compiled to WASM from `vtracer-wasm/` and shipped in
-`src/wasm/`. The sliders are translated to VTracer's native options in
-`src/lib/paramTranslation.ts`; a fixed color count is enforced by quantizing the
-pixels before tracing (`src/lib/quantize.ts`).
 
 ## Limitations
 
