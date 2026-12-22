@@ -4,36 +4,57 @@ title: "image-to-svg: pictures that stay sharp at any size"
 description: >-
   A small picture breaks into blocks when enlarged. Traced to SVG in the browser it stays
   sharp, with no upload and no account.
-preset: readme-gif
+preset: readme-mp4 # up to 60 s; readme-gif stops at 30
 theme: theme.yaml
 defaults: { transition: fade, pace: hold }
 scenes:
-  # Why: what it is for.
+  # The name in the centre, then up to make room for what it does.
   - id: why
-    dur: 4.6
+    dur: 6
+    pace: hold
     canvas:
+      size: [800, 450]
       elements:
-        - { id: logo, type: image, src: assets/favicon.svg, at: [241, 62, 52, 52] }
-        - { id: name, type: text, text: image-to-svg, font: heading, size: 36, weight: 800, at: [305, 62, 314, 52] }
-        - { id: big, type: text, text: "Pictures that stay sharp\nat any size", font: heading, size: 46, weight: 800, align: center, at: [30, 150, 740, 119] }
-        - { id: sub, type: text, text: "Turn an image into an SVG in your browser.\nNothing is uploaded.", size: 23, weight: 500, align: center, color: dim, at: [50, 299, 700, 72] }
+        - { id: logo, type: image, src: assets/favicon.svg, at: [360, 185, 80, 80] }
+        - { id: name, type: html, src: { html: '<div style="font:800 60px/80px reelspec-heading-onest,sans-serif;letter-spacing:-1.2px;color:#e9eef1;white-space:nowrap">image-to-<span style="color:#34c9bb">svg</span></div>' }, at: [261, 185, 388, 80] }
+        - { id: big, type: text, text: "Turn pictures into SVGs\nthat stay sharp at any size", font: heading, size: 34, weight: 700, align: center, at: [30, 236, 740, 96] }
       timeline:
-        - { at: 0.1, target: logo, action: pop-in, dur: 0.4 }
-        - { at: 0.3, target: name, action: fade-in, dur: 0.4 }
-        - { at: 0.7, target: big, action: slide-in, from: bottom, by: 40, dur: 0.5 }
-        - { at: 1.3, target: sub, action: fade-in, dur: 0.5 }
+        - { at: 0.1, target: logo, action: pop-in, dur: 0.5 }
+        - { at: 0.9, target: logo, action: animate, to: { at: [163, 185] }, dur: 0.5, ease: in-out }
+        - { at: 1.2, target: name, action: wipe-in, from: left, dur: 0.5, ease: in-out }
+        - { at: 2.1, target: logo, action: animate, to: { at: [163, 104] }, dur: 0.5, ease: in-out }
+        - { at: 2.1, target: name, action: animate, to: { at: [261, 104] }, dur: 0.5, ease: in-out }
+        - { at: 2.6, target: big, action: slide-in, from: bottom, by: 30, dur: 0.5 }
+
   # The problem: a small raster enlarged.
   - id: problem
-    dur: 4.4
+    dur: 5.2
     canvas:
+      size: [800, 450]
       elements:
-        - { id: head, type: text, text: "Enlarge a small picture…", font: heading, size: 36, weight: 800, align: center, at: [0, 28, 800, 50] }
-        - { id: head2, type: text, text: "…and it breaks into blocks", font: heading, size: 36, weight: 800, align: center, color: accent, at: [0, 372, 800, 50] }
-        - { id: pic, type: image, src: assets/photo.png, at: [192, 95, 416, 260] }
+        - { id: wrong, type: shape, kind: rect, radius: 14, fill: "#3a1720", stroke: "#d93a3a", stroke-width: 3, at: [176, 100, 448, 292] }
+        - { id: head, type: html, src: { html: '<div style="width:800px;height:52px;display:flex;align-items:center;justify-content:center;gap:14px;font:800 32px reelspec-heading-onest,sans-serif;color:#e9eef1;white-space:nowrap"><svg width="44" height="44" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="13" fill="#d93a3a" stroke="none"/><path d="M7 7l12 12M19 7L7 19"/></svg><span>Without image-to-svg, it turns into blocks</span></div>' }, at: [0, 30, 800, 52] }
+        - { id: pic, type: image, src: assets/photo.png, at: [192, 116, 416, 260] }
+        - { id: b1, type: badge, text: "✗ blocky when enlarged", color: "#ff6b6b", at: [285, 402] }
       timeline:
+        - { at: 0.4, target: wrong, action: fade-in, dur: 0.3 }
         - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
         - { at: 0.6, target: pic, action: scale-in, from: 0.2, dur: 1.4, ease: in-out }
-        - { at: 2.4, target: head2, action: fade-in, dur: 0.4 }
+        - { at: 2.4, target: b1, action: pop-in, dur: 0.4 }
+
+  # The right way from here on.
+  - id: with
+    dur: 2.6
+    pace: hold
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: head, type: html, src: { html: '<div style="width:800px;height:52px;display:flex;align-items:center;justify-content:center;gap:14px;font:800 44px reelspec-heading-onest,sans-serif;color:#e9eef1;white-space:nowrap"><svg width="44" height="44" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="13" fill="#2f9e62" stroke="none"/><path d="M6 13l5 5 9-10"/></svg><span>With image-to-svg</span></div>' }, at: [0, 165, 800, 52] }
+        - { id: how, type: text, text: "Press Trace and get a clean SVG", size: 26, weight: 600, align: center, at: [40, 236, 720, 40] }
+      timeline:
+        - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
+        - { at: 0.5, target: how, action: fade-in, dur: 0.4 }
+
   # 2. Pixels in, Trace, vectors out on the same row.
   - dur: 5.6
     canvas:
@@ -56,6 +77,7 @@ scenes:
         - { at: +0, target: btn, action: pulse, dur: 0.5 }
         - { at: +0.2, target: svg, action: wipe-in, from: left, dur: 0.9 }
         - { at: +0, target: svgl, action: fade-in, dur: 0.5 }
+
   # 3. Zoom in: the raster blurs into blocks, the SVG stays sharp.
   - dur: 4.8
     canvas:
@@ -72,6 +94,7 @@ scenes:
         - { at: +0, target: zpl, action: fade-in, dur: 0.4 }
         - { at: 1.8, target: zs, action: scale-in, from: 0.3, dur: 0.6 }
         - { at: +0, target: zsl, action: fade-in, dur: 0.4 }
+
   # 5. Private and offline.
   - dur: 4.6
     canvas:
@@ -90,8 +113,22 @@ scenes:
         - { at: +0, target: t2, action: fade-in, dur: 0.4 }
         - { at: 2.2, target: i3, action: pop-in, dur: 0.4 }
         - { at: +0, target: t3, action: fade-in, dur: 0.4 }
-  - dur: 4.6
-    outro:
-      text: image-to-svg
-      cmd: https://nuncaeslupus.github.io/image-to-svg/
-      url: github.com/nuncaeslupus/image-to-svg
+
+  # How to get it.
+  - id: try
+    dur: 5
+    pace: hold
+    canvas:
+      size: [800, 450]
+      elements:
+        - { id: logo, type: image, src: assets/favicon.svg, at: [163, 84, 80, 80] }
+        - { id: name, type: html, src: { html: '<div style="font:800 60px/80px reelspec-heading-onest,sans-serif;letter-spacing:-1.2px;color:#e9eef1;white-space:nowrap">image-to-<span style="color:#34c9bb">svg</span></div>' }, at: [261, 84, 388, 80] }
+        - { id: pill, type: shape, kind: rect, radius: 27, fill: panel, at: [55, 206, 690, 54] }
+        - { id: cmd, type: text, font: code, size: 24, text: "https://nuncaeslupus.github.io/image-to-svg/", align: center, at: [55, 216, 690, 34] }
+        - { id: url, type: text, text: github.com/nuncaeslupus/image-to-svg, size: 20, align: center, at: [50, 286, 700, 30] }
+      timeline:
+        - { at: 0.1, target: logo, action: fade-in, dur: 0.4 }
+        - { at: 0.1, target: name, action: fade-in, dur: 0.4 }
+        - { at: 0.9, target: pill, action: fade-in, dur: 0.4 }
+        - { at: 0.9, target: cmd, action: fade-in, dur: 0.4 }
+        - { at: 1.3, target: url, action: fade-in, dur: 0.4 }
