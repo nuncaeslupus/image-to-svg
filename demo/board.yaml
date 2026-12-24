@@ -34,13 +34,16 @@ scenes:
       elements:
         - { id: wrong, type: shape, kind: rect, radius: 14, fill: "#3a1720", stroke: "#d93a3a", stroke-width: 3, at: [176, 100, 448, 292] }
         - { id: head, type: html, src: { html: '<div style="width:800px;height:52px;display:flex;align-items:center;justify-content:center;gap:14px;font:800 32px reelspec-heading-onest,sans-serif;color:#e9eef1;white-space:nowrap"><svg width="44" height="44" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="13" fill="#d93a3a" stroke="none"/><path d="M7 7l12 12M19 7L7 19"/></svg><span>Without image-to-svg, it turns into blocks</span></div>' }, at: [0, 30, 800, 52] }
+        - { id: sharp, type: image, src: assets/photo.svg, at: [192, 116, 416, 260] }
         - { id: pic, type: image, src: assets/photo.png, at: [192, 116, 416, 260] }
         - { id: b1, type: badge, text: "✗ blocky when enlarged", color: "#ff6b6b", at: [285, 402] }
       timeline:
         - { at: 0.4, target: wrong, action: fade-in, dur: 0.3 }
         - { at: 0.1, target: head, action: fade-in, dur: 0.4 }
-        - { at: 0.6, target: pic, action: scale-in, from: 0.2, dur: 1.4, ease: in-out }
-        - { at: 2.4, target: b1, action: pop-in, dur: 0.4 }
+        - { at: 0.6, target: sharp, action: scale-in, from: 0.3, dur: 1.2, ease: in-out }
+        - { at: 1.8, target: sharp, action: pixelate-out, size: 26, dur: 0.7 }
+        - { at: 2.0, target: pic, action: fade-in, dur: 0.4 }
+        - { at: 2.8, target: b1, action: pop-in, dur: 0.4 }
 
   # The right way from here on.
   - id: with
