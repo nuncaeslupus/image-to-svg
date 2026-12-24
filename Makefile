@@ -43,7 +43,7 @@ hero:
 # Render the README promo video, demo/demo.gif + demo/demo.mp4. Drives the real app
 # (vite preview of the production build) to produce the pictures it shows, then
 # renders demo/storyboard.json. Needs ffmpeg and Playwright's Chromium.
-REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@3da0c16242bc60a531b0af1030430c82e207499b
+REELSPEC ?= git+https://github.com/nuncaeslupus/reelspec@a74a63cf7fcfdcc63500828bf3b5fa7a0bd7b33a
 
 demo: ## render the README promo GIF, demo/demo.gif, from demo/board.yaml with reelspec
 	uvx --from $(REELSPEC) reelspec render demo/board.yaml --format gif -o demo/demo
