@@ -29,7 +29,8 @@ export const DEFAULT_TWEAK_VALUES: TweakValues = {
 
 const RETRACE_KEYS = ["paletteSize", "smoothness", "detail", "contrast", "invert"] as const;
 
-function retraceParamsChanged(a: TweakValues, b: TweakValues): boolean {
+/** Whether going from `a` to `b` needs a new trace. */
+export function retraceParamsChanged(a: TweakValues, b: TweakValues): boolean {
   return RETRACE_KEYS.some((key) => a[key] !== b[key]);
 }
 
