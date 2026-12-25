@@ -5,6 +5,7 @@ import { Preview } from "../components/Preview/Preview";
 import {
   createTweakPipeline,
   applyBackground,
+  retraceParamsChanged,
   toTraceParams,
   DEFAULT_TWEAK_VALUES,
   type TweakPipeline,
@@ -97,20 +98,22 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
     };
   }, [source]);
 
-  // Publish the current traced SVG up to the wizard so ExportStep (T9) reads
-  // it. Only publish real results — the initial local state is seeded from
-  // `wizard.svg` itself (never a bare `null`), so this never wipes a
-  // previously published SVG on mount.
-  useEffect(() => {
-    if (tracedSvg !== null) {
-      wizard.setSvg(tracedSvg);
-    }
-  }, [tracedSvg]);
+  // Counts changes that need a retrace, and which count the result on screen has.
+  // Until they match, `wizard.svg` is null: Export stays closed rather than
+  // handing out the previous result, and coming back to this step traces again.
+  const wantedRef = useRef(0);
+  const tracedRef = useRef(0);
+
+  function show(svg: string) {
+    setTracedSvg(svg);
+    if (tracedRef.current === wantedRef.current) wizard.setSvg(svg);
+  }
 
   useEffect(() => {
     if (!source) return;
     const traceSource = source;
     let latestRun = 0;
+    let sentFor = 0;
 
     let worker: Worker | null = null;
     function startWorker(): Worker {
@@ -127,7 +130,8 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
         if (response.type === "trace-result") {
           rawSvgRef.current = response.svg;
           setError(null);
-          setTracedSvg(applyBackground(response.svg, valuesRef.current.background));
+          tracedRef.current = sentFor;
+          show(applyBackground(response.svg, valuesRef.current.background));
         } else {
           console.error("Trace failed:", response.message);
           setError(mRef.current.traceFailed);
@@ -155,6 +159,7 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
 
     async function runRetrace(params: TraceParams) {
       const run = ++latestRun;
+      const wanted = wantedRef.current;
       setBusy(true);
       try {
         const invert = params.invert ?? (await traceSource.info()).invert;
@@ -170,6 +175,7 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
           { ...params, invert },
         );
         dispatcherRef.current.registerSent(request.requestId);
+        sentFor = wanted;
         worker ??= startWorker();
         worker.postMessage(request, [bitmap]);
       } catch (error) {
@@ -188,7 +194,7 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
       runRetrace: (params) => void runRetrace(params),
       applyCheapEdit: (nextValues) => {
         if (rawSvgRef.current) {
-          setTracedSvg(applyBackground(rawSvgRef.current, nextValues.background));
+          show(applyBackground(rawSvgRef.current, nextValues.background));
         }
       },
     });
@@ -214,6 +220,12 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
   }, [source]);
 
   function handleChange(next: TweakValues) {
+    // No pipeline yet means the image is still being prepared: nothing would
+    // apply the change, so let the first trace pick it up.
+    if (!pipelineRef.current || retraceParamsChanged(valuesRef.current, next)) {
+      wantedRef.current += 1;
+      wizard.setSvg(null);
+    }
     valuesRef.current = next;
     setValues(next);
     wizard.setTweakValues(next);

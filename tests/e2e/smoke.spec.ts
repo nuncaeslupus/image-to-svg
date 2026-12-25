@@ -68,8 +68,7 @@ test("a gray image stays gray in the swatches and the result", async ({ page }) 
     expect(Math.max(r, g, b) - Math.min(r, g, b), color).toBeLessThanOrEqual(3);
   }
 
-  // The image traces to one color on Auto, so more means the 4-color result is in.
-  await expect.poll(async () => (await previewColors(page)).length).toBeGreaterThan(1);
+  // Straight on: Export waits for the 4-color result (Auto gives this image one color).
   const colors = fills(await exportSvg(page));
   expect(colors.length).toBeGreaterThan(1);
   for (const color of colors) expect(tint(color), color).toBeLessThanOrEqual(3);
