@@ -2,6 +2,7 @@
 id: t-ca0a4c75
 title: "Rethink: trace and export resolution (README promises a full-resolution export that does not exist)"
 label: "trace/export resolution"
+requires: [human:gate]
 priority: 1
 ---
 

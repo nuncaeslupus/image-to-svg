@@ -16,7 +16,7 @@ Effect: after a slow trace (several seconds on a photo), each change made meanwh
 - Yield one macrotask (`await new Promise(r => setTimeout(r))` or a `MessageChannel` hop) before starting the trace, then check `isSuperseded`.
 - Or drop the guard and have the main thread `terminate()` and respawn the worker when a new request supersedes a running one (also cancels the running trace; WASM re-init is cheap from the HTTP cache).
 
-Test: post three requests back to back through a real message queue and assert only the last one reaches the tracer.
+Test: post three requests back to back through a real message queue and assert only the last one reaches the tracer. Make the test deterministic: hold the first trace open (a tracer double that waits on a promise) until all three messages are queued.
 
 Found in the 25 Dec 2026 error review (main b64c035).
 

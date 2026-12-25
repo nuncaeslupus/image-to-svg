@@ -21,5 +21,5 @@ Found in the 25 Dec 2026 error review (main b64c035).
 ## Acceptance gate
 
 ```bash
-grep -q "^wasm:" Makefile && grep -qi "wasm" .github/workflows/ci.yml
+make wasm && git diff --exit-code -- src/wasm && grep -qi "wasm" .github/workflows/ci.yml
 ```
