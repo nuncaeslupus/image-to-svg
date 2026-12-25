@@ -64,6 +64,8 @@ export interface TweakPanelProps {
    * result. `undefined` before it's computed → all counts shown.
    */
   maxColors?: number;
+  /** Black & white's Invert setting until the user picks one. */
+  suggestedInvert?: boolean;
 }
 
 /**
@@ -78,6 +80,7 @@ export function TweakPanel({
   palettePreviews,
   autoColorCount,
   maxColors,
+  suggestedInvert = false,
 }: TweakPanelProps) {
   const { m } = useI18n();
   function set<K extends keyof TweakValues>(key: K, value: TweakValues[K]) {
@@ -128,7 +131,19 @@ export function TweakPanel({
     <div className={styles.panel}>
       <fieldset className={`${styles.group} ${styles.colorsGroup}`}>
         <legend className={styles.label}>{m.colors}</legend>
-        <p className={styles.hint}>{m.colorsHint}</p>
+        {/* Takes the hint's place: the panel has no height to spare for a row. */}
+        {values.paletteSize === 1 ? (
+          <label className={styles.check} title={m.invertHint}>
+            <input
+              type="checkbox"
+              checked={values.invert ?? suggestedInvert}
+              onChange={(event) => set("invert", event.currentTarget.checked)}
+            />
+            {m.invert}
+          </label>
+        ) : (
+          <p className={styles.hint}>{m.colorsHint}</p>
+        )}
         <div
           className={styles.paletteList}
           role="radiogroup"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Wizard } from "../lib/wizard";
 import { TweakPanel, PALETTE_OPTIONS } from "../components/TweakPanel/TweakPanel";
 import { Preview } from "../components/Preview/Preview";
@@ -16,9 +16,8 @@ import {
   isTraceResponse,
   type TraceParams,
 } from "../lib/traceProtocol";
-import { downscaleForPreview, BW_PREVIEW_MAX_DIMENSION } from "../lib/previewDownscale";
 import { useBakedImage } from "../lib/useBakedImage";
-import { medianCutPalette, rgbToHex, significantColorCount } from "../lib/quantize";
+import { createTraceSource, type SourceInfo, type TraceSource } from "../lib/traceSource";
 import { countSvgColors } from "../lib/svgExport";
 import appStyles from "../App.module.css";
 import { useI18n } from "../lib/i18n";
@@ -30,81 +29,11 @@ const DEFAULT_VALUES: TweakValues = DEFAULT_TWEAK_VALUES;
 // the two can never drift (B&W and Auto render their own label, not swatches).
 const PREVIEW_COUNTS = PALETTE_OPTIONS.filter((p): p is number => typeof p === "number" && p >= 2);
 
-/** A 2D context on the widest-supported canvas — OffscreenCanvas where present,
- * else a plain <canvas> (older Safari / environments without OffscreenCanvas),
- * so the swatch sampling still works instead of being silently skipped. */
-function get2dContext(
-  w: number,
-  h: number,
-): OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null {
-  if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h).getContext("2d");
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  return canvas.getContext("2d");
-}
-
-interface PaletteInfo {
-  /** Real swatch colors per option count ("2".."16"). */
-  previews: Record<string, string[]>;
-  /** How many colors the image meaningfully has (caps the offered counts). */
-  maxColors: number;
-}
-
-/**
- * Derives each palette option's real colors via median cut — the same algorithm
- * the worker uses to quantize before tracing — plus the image's significant
- * color count. Returns `undefined` where there's no canvas (jsdom) so the panel
- * just omits swatches.
- *
- * The swatches must MATCH the rendered result, so this quantizes the exact same
- * buffer the color trace does: the baked image downscaled to
- * PREVIEW_MAX_DIMENSION by nearest-neighbor (`downscaleForPreview`, precisely
- * what `runRetrace` feeds VTracer for paletteSize >= 2). The old approach
- * sampled a 64px bilinear thumbnail, which invented blended colors (e.g. a face
- * averaging to orange) that never appear in the nearest-neighbor trace output —
- * the swatch↔result color mismatch.
- *
- * ponytail: this re-downscales the image the trace also downscales, once per
- * baked image. Share one buffer if it ever shows up on a profile.
- */
-async function computePaletteInfo(bitmap: ImageBitmap): Promise<PaletteInfo | undefined> {
-  let scaled: ImageBitmap;
-  // Clone first — downscaleForPreview closes the bitmap it downscales, and
-  // `bitmap` is the shared baked image the trace also reads. Hold the clone in
-  // its own var so a downscale failure (resizeImage rejecting) still closes it
-  // rather than leaking the GPU-backed bitmap.
-  let clone: ImageBitmap | undefined;
-  try {
-    clone = await createImageBitmap(bitmap);
-    scaled = await downscaleForPreview(clone);
-  } catch {
-    clone?.close();
-    return undefined;
-  }
-  try {
-    const ctx = get2dContext(scaled.width, scaled.height);
-    if (!ctx) return undefined;
-    ctx.drawImage(scaled, 0, 0);
-    const { data } = ctx.getImageData(0, 0, scaled.width, scaled.height);
-    const rgba = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-    const previews: Record<string, string[]> = {};
-    for (const n of PREVIEW_COUNTS) {
-      previews[String(n)] = medianCutPalette(rgba, n).map(rgbToHex);
-    }
-    return { previews, maxColors: significantColorCount(rgba) };
-  } catch {
-    return undefined;
-  } finally {
-    scaled.close();
-  }
-}
-
 /**
  * Wizard step 3 — the live tweak panel driving the two-tier retrace/
  * cheap-edit pipeline (T6). Owns the Tracer Worker instance and wires it to
  * `tweakPipeline.ts`'s routing/debounce logic: retrace-affecting changes
- * (palette/smoothness/detail/contrast) call the worker (debounced,
+ * (palette/smoothness/detail/contrast/invert) call the worker (debounced,
  * last-value-wins via `createTraceDispatcher`); background changes never do
  * (see status/specification.md §5, status/plan.md "Data flow" steps 3-6).
  *
@@ -139,24 +68,34 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
 
   // The image to trace is the source with Edit's crop/rotate baked in — a
   // fresh upright bitmap, re-baked when the source or transform changes.
-  const image = useBakedImage(wizard.image, wizard.transform, wizard.isFlatSource);
+  const { baked, retry: rebake } = useBakedImage(
+    wizard.image,
+    wizard.transform,
+    wizard.isFlatSource,
+  );
+  const image = baked.image;
 
-  // Real per-palette swatches + significant color count for the Colors control,
-  // sampled from the current baked image (recomputed only when it changes).
-  const [paletteInfo, setPaletteInfo] = useState<PaletteInfo | undefined>(undefined);
+  // Swatches, color count and the B&W invert default for the tweak panel. A
+  // failure only leaves them out: the trace itself reports it.
+  const source = useMemo<TraceSource | null>(
+    () => image && createTraceSource(image, PREVIEW_COUNTS),
+    [image],
+  );
+  const [info, setInfo] = useState<SourceInfo | undefined>(undefined);
   useEffect(() => {
-    if (!image) {
-      setPaletteInfo(undefined);
-      return;
-    }
+    setInfo(undefined);
+    if (!source) return;
     let cancelled = false;
-    void computePaletteInfo(image).then((info) => {
-      if (!cancelled) setPaletteInfo(info);
-    });
+    source.info().then(
+      (result) => {
+        if (!cancelled) setInfo(result);
+      },
+      () => {},
+    );
     return () => {
       cancelled = true;
     };
-  }, [image]);
+  }, [source]);
 
   // Publish the current traced SVG up to the wizard so ExportStep (T9) reads
   // it. Only publish real results — the initial local state is seeded from
@@ -169,8 +108,9 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
   }, [tracedSvg]);
 
   useEffect(() => {
-    if (!image) return;
-    const workingImage = image;
+    if (!source) return;
+    const traceSource = source;
+    let latestRun = 0;
 
     const worker = new Worker(new URL("../worker/tracer.worker.ts", import.meta.url), {
       type: "module",
@@ -187,7 +127,8 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
         setError(null);
         setTracedSvg(applyBackground(response.svg, valuesRef.current.background));
       } else {
-        setError(response.message);
+        console.error("Trace failed:", response.message);
+        setError(mRef.current.traceFailed);
       }
     };
 
@@ -206,28 +147,28 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
     };
 
     async function runRetrace(params: TraceParams) {
+      const run = ++latestRun;
       setBusy(true);
       try {
-        // A fresh copy per retrace: the worker transfers (and closes) the
-        // bitmap it receives, so the wizard's own working image must never be
-        // transferred directly, or every later retrace would find it detached.
-        // Downscaled to a bounded preview resolution before tracing (T11) —
-        // tracing at full source resolution can blow the ~5s preview budget by
-        // an order of magnitude on typical camera/phone photos. B&W is
-        // pre-binarized to one color (few paths, cheap), so it uses a higher cap
-        // for a crisp, precise contour instead of the softened 512 default.
-        const cap = params.paletteSize === 1 ? BW_PREVIEW_MAX_DIMENSION : undefined;
-        const bitmapCopy = await downscaleForPreview(await createImageBitmap(workingImage), cap);
+        const invert = params.invert ?? (await traceSource.info()).invert;
+        // A new bitmap per retrace: the worker takes ownership of it.
+        const bitmap = await traceSource.bitmapFor(params.paletteSize);
+        // A newer change (or unmount) overtook this one while it was preparing.
+        if (run !== latestRun) {
+          bitmap.close();
+          return;
+        }
         const request = createTraceRequest(
-          { bitmap: bitmapCopy, width: bitmapCopy.width, height: bitmapCopy.height },
-          params,
+          { bitmap, width: bitmap.width, height: bitmap.height },
+          { ...params, invert },
         );
         dispatcherRef.current.registerSent(request.requestId);
-        worker.postMessage(request, [bitmapCopy]);
-      } catch {
-        // createImageBitmap/downscale can reject (closed bitmap, resource
-        // pressure); without this the rejection escapes the void call and
-        // `busy` sticks at true with the controls disabled forever.
+        worker.postMessage(request, [bitmap]);
+      } catch (error) {
+        if (run !== latestRun) return;
+        // Reading the pixels back can fail (resource pressure); without this
+        // `busy` would stick at true with the controls disabled forever.
+        console.error("Could not prepare the image", error);
         setBusy(false);
         setError(mRef.current.tracePrepareError);
       }
@@ -255,13 +196,14 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
     }
 
     return () => {
+      latestRun = -1;
       pipelineRef.current?.dispose();
       pipelineRef.current = null;
       worker.terminate();
     };
     // Re-runs only if the working image itself is replaced; intentionally
     // ignores `values`/callbacks, which are read via refs above.
-  }, [image]);
+  }, [source]);
 
   function handleChange(next: TweakValues) {
     valuesRef.current = next;
@@ -270,8 +212,13 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
     pipelineRef.current?.update(next);
   }
 
+  const bakeFailed = baked.status === "failed";
+  const shownError = bakeFailed ? m.tracePrepareError : error;
+
   function handleRetry() {
-    retryRef.current();
+    setError(null);
+    if (bakeFailed) rebake();
+    else retryRef.current();
   }
 
   if (!wizard.image) {
@@ -289,10 +236,10 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
           {tracedSvg ? (
             <Preview title={m.traceTweak} tracedSvg={tracedSvg} originalImage={image} busy={busy} />
           ) : (
-            <div className={styles.loading} role={error ? "alert" : "status"}>
-              {error ? (
+            <div className={styles.loading} role={shownError ? "alert" : "status"}>
+              {shownError ? (
                 <div className={styles.initialError}>
-                  <span className={styles.error}>{error}</span>
+                  <span className={styles.error}>{shownError}</span>
                   <button type="button" className={appStyles.btnPrimary} onClick={handleRetry}>
                     {m.tryAgain}
                   </button>
@@ -308,17 +255,21 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
           <TweakPanel
             values={values}
             onChange={handleChange}
-            palettePreviews={paletteInfo?.previews}
-            maxColors={paletteInfo?.maxColors}
+            palettePreviews={info?.previews}
+            maxColors={info?.maxColors}
+            suggestedInvert={info?.invert}
             autoColorCount={
               values.paletteSize === "auto" && tracedSvg ? countSvgColors(tracedSvg) : undefined
             }
           />
         </div>
       </div>
-      {tracedSvg && error && (
+      {tracedSvg && shownError && (
         <p className={styles.error} role="alert">
-          {error}
+          {shownError}{" "}
+          <button type="button" className={appStyles.btnPrimary} onClick={handleRetry}>
+            {m.tryAgain}
+          </button>
         </p>
       )}
     </section>

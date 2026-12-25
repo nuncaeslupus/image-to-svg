@@ -51,7 +51,7 @@ export async function traceRgba(
   const c = translateParams(params);
   // "Colors: N" is a literal palette cap, enforced by reducing the pixels to N
   // colors here before the trace (VTracer has no exact-count knob):
-  //   N === 1  -> black & white: Otsu-binarize to black-on-transparent.
+  //   N === 1  -> black & white: Otsu-binarize to black-on-transparent (`invert` flips it).
   //   N >= 2   -> median-cut to exactly N colors.
   //   "auto"   -> no reduction; VTracer clusters on its own.
   // A flat, reduced input is what keeps antialiased edge fringes from being
@@ -59,7 +59,7 @@ export async function traceRgba(
   const { paletteSize } = params;
   const pixels =
     paletteSize === 1
-      ? binarizeToBlack(rgba)
+      ? binarizeToBlack(rgba, params.invert)
       : typeof paletteSize === "number"
         ? quantizeRgba(rgba, paletteSize)
         : rgba;

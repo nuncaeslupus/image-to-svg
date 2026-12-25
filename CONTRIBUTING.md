@@ -13,6 +13,7 @@
 ```bash
 npm install
 npm run dev     # local dev server
+npm run e2e     # browser smoke test (once: npx playwright install chromium)
 make ci         # format check, lint, typecheck, unit tests, build test
 ```
 

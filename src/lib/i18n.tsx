@@ -4,9 +4,9 @@
  * DOM, a context exposes the current language's message object so components
  * read `m.someKey` (type-safe) or call `m.someFn(arg)` for interpolation.
  *
- * Two languages for now (English + Spanish); the chosen language persists in
- * localStorage and defaults from the browser. Add a language by adding one
- * entry to `MESSAGES` (TypeScript then forces every key to be translated).
+ * Two languages for now (English + Spanish); the language comes from the URL
+ * (see `langFromPath`). Add a language by adding one entry to `MESSAGES`
+ * (TypeScript then forces every key to be translated).
  */
 import { createContext, type ComponentChildren } from "preact";
 import { useContext, useMemo } from "preact/hooks";
@@ -57,7 +57,12 @@ export interface Messages {
   uploadedPreview: string;
   decoding: (name: string) => string;
   decodeGenericError: string;
+  decodeTooLarge: string;
+  decodeTooManyPixels: string;
+  decodeUnsupported: string;
+  decodeCorrupt: string;
   // ---- Editor ----
+  noImageToEdit: string;
   straightenCrop: string;
   undo: string;
   redo: string;
@@ -98,6 +103,8 @@ export interface Messages {
   auto: string;
   autoColorsCount: (n: number) => string;
   numberOfColors: string;
+  invert: string;
+  invertHint: string;
   smoothness: string;
   detail: string;
   contrast: string;
@@ -124,6 +131,7 @@ export interface Messages {
   tracerFailedStart: string;
   tracerBadResponse: string;
   tracePrepareError: string;
+  traceFailed: string;
   noImageToTrace: string;
   // ---- Export ----
   noTracedImage: string;
@@ -184,6 +192,12 @@ const en: Messages = {
   uploadedPreview: "Uploaded image preview",
   decoding: (name) => `Decoding ${name}…`,
   decodeGenericError: "Something went wrong reading that file. Please try again.",
+  decodeTooLarge: "That image is larger than 25 MB. Please choose a smaller file.",
+  decodeTooManyPixels: "That image has too many pixels to open. Please choose a smaller one.",
+  decodeUnsupported:
+    "Unsupported file type. Please choose a PNG, JPEG, WebP, GIF, BMP, or AVIF image.",
+  decodeCorrupt: "This image could not be decoded. The file may be corrupted.",
+  noImageToEdit: "No image to edit yet — go back and choose one first.",
   straightenCrop: "Straighten & crop",
   undo: "Undo",
   redo: "Redo",
@@ -223,6 +237,8 @@ const en: Messages = {
   auto: "Auto",
   autoColorsCount: (n) => `${n} color${n === 1 ? "" : "s"}`,
   numberOfColors: "Number of colors",
+  invert: "Invert",
+  invertHint: "Trace the light parts instead of the dark ones.",
   smoothness: "Smoothness",
   detail: "Detail",
   contrast: "Contrast",
@@ -247,6 +263,7 @@ const en: Messages = {
   tracerFailedStart: "The tracer failed to start. Please try again.",
   tracerBadResponse: "The tracer sent a response that couldn’t be read. Please try again.",
   tracePrepareError: "Couldn’t prepare the image for tracing. Please try again.",
+  traceFailed: "This image couldn’t be traced. Please try again.",
   noImageToTrace: "No image to trace yet — go back and choose one first.",
   noTracedImage: "No traced image yet — go back and trace one first.",
   estimatedSize: "Estimated size",
@@ -306,6 +323,12 @@ const es: Messages = {
   uploadedPreview: "Vista previa de la imagen subida",
   decoding: (name) => `Descodificando ${name}…`,
   decodeGenericError: "Algo salió mal al leer ese archivo. Inténtalo de nuevo.",
+  decodeTooLarge: "Esa imagen ocupa más de 25 MB. Elige un archivo más pequeño.",
+  decodeTooManyPixels: "Esa imagen tiene demasiados píxeles para abrirla. Elige una más pequeña.",
+  decodeUnsupported:
+    "Tipo de archivo no compatible. Elige una imagen PNG, JPEG, WebP, GIF, BMP o AVIF.",
+  decodeCorrupt: "No se pudo descodificar la imagen. Puede que el archivo esté dañado.",
+  noImageToEdit: "Aún no hay imagen para editar — vuelve y elige una.",
   straightenCrop: "Enderezar y recortar",
   undo: "Deshacer",
   redo: "Rehacer",
@@ -345,6 +368,8 @@ const es: Messages = {
   auto: "Auto",
   autoColorsCount: (n) => `${n} color${n === 1 ? "" : "es"}`,
   numberOfColors: "Número de colores",
+  invert: "Invertir",
+  invertHint: "Vectoriza las partes claras en lugar de las oscuras.",
   smoothness: "Suavizado",
   detail: "Detalle",
   contrast: "Contraste",
@@ -369,6 +394,7 @@ const es: Messages = {
   tracerFailedStart: "El vectorizador no pudo arrancar. Inténtalo de nuevo.",
   tracerBadResponse: "El vectorizador envió una respuesta ilegible. Inténtalo de nuevo.",
   tracePrepareError: "No se pudo preparar la imagen para vectorizar. Inténtalo de nuevo.",
+  traceFailed: "No se pudo vectorizar esta imagen. Inténtalo de nuevo.",
   noImageToTrace: "Aún no hay imagen para vectorizar — vuelve y elige una.",
   noTracedImage: "Aún no hay imagen vectorizada — vuelve y vectoriza una.",
   estimatedSize: "Tamaño estimado",

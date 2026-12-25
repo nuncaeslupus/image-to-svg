@@ -122,6 +122,18 @@ if (typeof globalThis.createImageBitmap !== "function") {
 }
 
 /**
+ * jsdom's `Image` never fires `load` or `error` (it does not fetch pictures), so
+ * the size probe in `src/lib/imageDecode.ts` would wait forever. Failing at once
+ * makes it fall back to the decoded size; its own tests stub a working `Image`.
+ */
+globalThis.Image = class {
+  onerror: (() => void) | null = null;
+  set src(_url: string) {
+    queueMicrotask(() => this.onerror?.());
+  }
+} as unknown as typeof Image;
+
+/**
  * jsdom implements the `<canvas>` element but ships no rendering backend, so
  * `canvas.getContext("2d")` returns `null` — nothing for
  * `src/lib/imageEdit.ts`'s bitmap→pixels extraction (`drawImage` +

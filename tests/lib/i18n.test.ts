@@ -31,3 +31,18 @@ describe("i18n", () => {
     expect(MESSAGES.en.autoColorsCount(2)).toBe("2 colors");
   });
 });
+
+describe("decode errors", () => {
+  it("are translated", () => {
+    for (const key of [
+      "decodeTooLarge",
+      "decodeTooManyPixels",
+      "decodeUnsupported",
+      "decodeCorrupt",
+      "noImageToEdit",
+      "traceFailed",
+    ] as const) {
+      expect(MESSAGES.es[key]).not.toBe(MESSAGES.en[key]);
+    }
+  });
+});

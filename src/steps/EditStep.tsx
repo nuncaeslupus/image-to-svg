@@ -1,6 +1,7 @@
 import type { Wizard } from "../lib/wizard";
 import type { EditTransform } from "../lib/imageEdit";
 import { Editor } from "../components/Editor/Editor";
+import { useI18n } from "../lib/i18n";
 import styles from "./EditStep.module.css";
 
 /**
@@ -12,10 +13,11 @@ import styles from "./EditStep.module.css";
  * source passes through unchanged.
  */
 export function EditStep({ wizard }: { wizard: Wizard }) {
+  const { m } = useI18n();
   if (!wizard.image) {
     return (
       <section>
-        <p role="alert">No image to edit yet — go back and choose one first.</p>
+        <p role="alert">{m.noImageToEdit}</p>
       </section>
     );
   }
@@ -31,6 +33,7 @@ export function EditStep({ wizard }: { wizard: Wizard }) {
     <section className={styles.root}>
       <Editor
         image={wizard.image}
+        sourceSize={wizard.sourceSize ?? wizard.image}
         transform={wizard.transform}
         onChange={handleChange}
         isFlat={wizard.isFlatSource}

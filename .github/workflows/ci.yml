@@ -33,6 +33,21 @@ jobs:
       - run: npm test
       - run: npm run test:build
 
+  # The production build in a real browser: upload, trace, export, offline.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
   # src/wasm/ is committed build output of vtracer-wasm/. Rebuild it and fail when
   # the committed files differ, so the shipped binary always matches its source.
   wasm:

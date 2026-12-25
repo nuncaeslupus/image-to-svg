@@ -12,9 +12,9 @@ import type { TraceParams } from "./traceProtocol";
 
 /** VTracer's native converter config, matching `convert_rgba` in src/wasm. */
 export interface VtracerConfig {
-  colorMode: "color" | "binary";
-  hierarchical: "stacked" | "cutout";
-  mode: "spline" | "polygon" | "none";
+  colorMode: "color";
+  hierarchical: "stacked";
+  mode: "spline";
   /** color bits per channel, 1-8 */
   colorPrecision: number;
   /** speckle filter size (px), >= 0 */

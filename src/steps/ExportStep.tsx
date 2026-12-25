@@ -2,7 +2,7 @@ import type { Wizard } from "../lib/wizard";
 import { Export } from "../components/Export/Export";
 import { svgDownloadName } from "../lib/svgExport";
 import { Preview } from "../components/Preview/Preview";
-import { useBakedImage } from "../lib/useBakedImage";
+import { transformedSize } from "../lib/imageEdit";
 import { useI18n } from "../lib/i18n";
 import styles from "./ExportStep.module.css";
 
@@ -14,15 +14,14 @@ import styles from "./ExportStep.module.css";
  * full-resolution re-trace and therefore no preview↔export mismatch. The SVG is
  * resolution-independent (viewBox), so the Output-size controls just set the
  * `width`/`height` the file advertises; they default to the original (post-edit)
- * image dimensions, read from the baked bitmap.
+ * image dimensions.
  */
 export function ExportStep({ wizard }: { wizard: Wizard }) {
   const { m } = useI18n();
   const previewSvg = wizard.svg;
-  // Baked source (crop/rotate applied) — used only for its dimensions, which
-  // seed the default output size so the export matches the image the user
-  // actually uploaded/edited rather than the internal trace resolution.
-  const image = useBakedImage(wizard.image, wizard.transform, wizard.isFlatSource);
+  // Seeds the default output size, so the export matches the image the user
+  // uploaded and edited rather than the internal trace resolution.
+  const size = wizard.sourceSize && transformedSize(wizard.sourceSize, wizard.transform);
 
   if (!previewSvg) {
     return (
@@ -41,8 +40,8 @@ export function ExportStep({ wizard }: { wizard: Wizard }) {
         <Export
           svg={previewSvg}
           defaultFileName={svgDownloadName(wizard.fileName)}
-          defaultWidth={image?.width}
-          defaultHeight={image?.height}
+          defaultWidth={size?.width}
+          defaultHeight={size?.height}
         />
       </div>
     </section>

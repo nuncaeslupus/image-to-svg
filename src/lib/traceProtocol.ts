@@ -17,6 +17,8 @@ export interface TraceParams {
   detail: number;
   /** -100-100 */
   contrast: number;
+  /** Black & white only: trace the light parts. Unset = decided from the image. */
+  invert?: boolean;
 }
 
 export interface TraceImage {

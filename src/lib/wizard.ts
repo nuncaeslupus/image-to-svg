@@ -27,7 +27,18 @@ export interface Wizard {
    * bitmaps, this is the only place the source image ever changes — there is no
    * separate pristine copy to keep in sync anymore.
    */
-  replaceImage: (next: ImageBitmap | null, fileName: string | null) => void;
+  replaceImage: (
+    next: ImageBitmap | null,
+    fileName: string | null,
+    /** The original file's size, when `next` is a scaled-down copy of it. */
+    size?: { width: number; height: number },
+  ) => void;
+  /**
+   * Pixel size of the uploaded file. `image` can be smaller (huge images are
+   * scaled down while decoding), so anything shown to the user or used as the
+   * default export size reads this.
+   */
+  sourceSize: { width: number; height: number } | null;
   /**
    * Whether the source is a flat / pixel-art image (few, well-defined colors).
    * Computed once per image — not per bake — so the Editor's rotation warning
@@ -76,6 +87,7 @@ export function useWizard(initial: WizardStep = "upload"): Wizard {
   const [svg, setSvg] = useState<string | null>(null);
   const [tweakValues, setTweakValues] = useState<TweakValues | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [sourceSize, setSourceSize] = useState<Wizard["sourceSize"]>(null);
   const [isFlatSource, setIsFlatSource] = useState(false);
   const stepIndex = WIZARD_STEPS.indexOf(step);
 
@@ -107,9 +119,16 @@ export function useWizard(initial: WizardStep = "upload"): Wizard {
   // reset too, so a fresh image — or "Start over" — never inherits the previous
   // image's Trace settings. This is the single place the source changes, so
   // every caller (upload / replace / remove / start over) gets the reset.
-  function replaceImage(next: ImageBitmap | null, nextFileName: string | null) {
+  function replaceImage(
+    next: ImageBitmap | null,
+    nextFileName: string | null,
+    size?: { width: number; height: number },
+  ) {
     if (image && image !== next) image.close();
     setImage(next);
+    setSourceSize(
+      next && { width: size?.width ?? next.width, height: size?.height ?? next.height },
+    );
     setTransform(IDENTITY_TRANSFORM);
     setFileName(nextFileName);
     setSvg(null);
@@ -124,6 +143,7 @@ export function useWizard(initial: WizardStep = "upload"): Wizard {
     back: () => setStep(WIZARD_STEPS[Math.max(stepIndex - 1, 0)]),
     image,
     replaceImage,
+    sourceSize,
     fileName,
     isFlatSource,
     transform,

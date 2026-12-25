@@ -15,12 +15,13 @@ wrong.
   a spread of near-gray pixels into a tinted color, or the dominant bucket pick
   is landing on a warm cluster. Check whether a genuinely grayscale image yields
   neutral palette entries.
-- `src/steps/TraceStep.tsx` — `computePaletteInfo` samples the baked image to a
-  64px canvas via `get2dContext`/`getImageData`. Verify the sampled RGBA isn't
+- `src/steps/TraceStep.tsx` — the swatches come from `src/lib/traceSource.ts`,
+  which reads the baked image back through a canvas (`getImageData`). Verify the sampled RGBA isn't
   being color-shifted (e.g. premultiplied-alpha / colorspace conversion on the
-  OffscreenCanvas draw) before `medianCutPalette`.
-- `src/worker/vtracerTracer.ts` — the actual trace quantizes the 640px preview
-  (not the 64px sample); confirm both paths agree and neither introduces a cast.
+  canvas draw) before `medianCutPalette`.
+- `src/worker/vtracerTracer.ts` — the actual trace quantizes that same
+  downscaled buffer, after a second canvas round trip in the worker; confirm
+  neither step introduces a cast.
 
 **Findings (2026-12-01)**
 
@@ -34,7 +35,8 @@ wrong.
 - So a beige/tan result most likely means the pixels reaching quantize are already
   tinted, or the photo is near-gray rather than gray. That points at hypothesis 2
   (canvas `getImageData` / color-space conversion on the `ImageBitmap` draw in
-  `computePaletteInfo` and `bitmapToRgba`) or at a source photo that is not truly
-  gray (e.g. sepia / warm skin tones). Neither is testable under
-  jsdom. Next step: load the reporter's image in a real browser and compare sampled
-  pixel values against the source file.
+  `traceSource.ts` and `bitmapToRgba`) or at a source photo that is not truly
+  gray (e.g. sepia / warm skin tones). The first is ruled
+  out for untagged images: `tests/e2e/smoke.spec.ts` traces a noisy gray ramp in
+  Chromium, and every swatch and fill has R, G and B within 3. Next step: load the
+  reporter's image and compare sampled pixel values against the source file.

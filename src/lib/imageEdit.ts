@@ -1,5 +1,5 @@
 /**
- * Basic image editing — crop, resize, rotate (T5 — see status/plan.md "Data
+ * Basic image editing — crop and rotate (T5 — see status/plan.md "Data
  * flow" step 2 and "UI flow (step wizard)" step 2).
  *
  * Each operation takes the working `ImageBitmap` (produced by T4's
@@ -9,18 +9,14 @@
  *
  * Implementation strategy: an `ImageBitmap` exposes no direct pixel access —
  * the only way to read its pixels back out is a canvas `drawImage` +
- * `getImageData` round trip. So each op does exactly ONE canvas draw (a
- * same-size, untransformed `drawImage`, i.e. never a crop/scale in canvas
- * itself) to extract the source pixels, then performs the actual
- * crop/rotate/resize as plain, deterministic array math over the raw RGBA
- * bytes, and finally rebuilds an `ImageBitmap` straight from an `ImageData`
- * (no second canvas draw needed — `createImageBitmap` accepts `ImageData`
- * directly). Keeping the crop/rotate/resize math out of canvas's own
- * transform/scaling pipeline is deliberate: canvas scaling is not specified
- * to be pixel-exact, and the resample used here (nearest-neighbor) is, which
- * is what makes an edit round trip (e.g. rotating back, or cropping and
- * re-expanding to the original bounds) reproduce the source exactly — see
- * this task's gate, `edit_roundtrip_pixel_diff_max == 0`.
+ * `getImageData` round trip. So crops and quarter turns do exactly ONE canvas
+ * draw (same-size, untransformed), then plain array math over the raw RGBA
+ * bytes, and rebuild an `ImageBitmap` straight from an `ImageData`. That keeps
+ * them out of canvas's own scaling pipeline, which is not pixel-exact, so
+ * rotating back reproduces the source (gate: `edit_roundtrip_pixel_diff_max == 0`).
+ *
+ * That holds for opaque pixels. A canvas stores premultiplied alpha, so the
+ * color of a semi-transparent pixel can come back a few units off.
  */
 
 /** A crop region in source-bitmap pixel coordinates. */
@@ -57,6 +53,35 @@ export function isIdentityTransform(t: EditTransform): boolean {
   return ((t.rotation % 360) + 360) % 360 === 0 && t.crop === null;
 }
 
+/** Axis-aligned bounding box of a `w`×`h` rectangle rotated by `deg`. */
+export function rotatedBounds(w: number, h: number, deg: number): { w: number; h: number } {
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(rad));
+  const sin = Math.abs(Math.sin(rad));
+  return { w: w * cos + h * sin, h: w * sin + h * cos };
+}
+
+/** The size, in whole pixels, `size` has after `transform` — without baking it. */
+export function transformedSize(
+  size: { width: number; height: number },
+  { rotation, crop }: EditTransform,
+): { width: number; height: number } {
+  const bounds = rotatedBounds(size.width, size.height, rotation);
+  return {
+    width: Math.max(1, Math.round(bounds.w * (crop?.w ?? 1))),
+    height: Math.max(1, Math.round(bounds.h * (crop?.h ?? 1))),
+  };
+}
+
+/** Turns a crop with the image on a quarter turn, so it keeps framing the same part. */
+export function rotateCropQuarter(crop: NormalizedRect, delta: 90 | -90): NormalizedRect {
+  const { x, y, w, h } = crop;
+  // max(0): 1 - (y + h) can land a float hair below the frame.
+  return delta === 90
+    ? { x: Math.max(0, 1 - (y + h)), y: x, w: h, h: w }
+    : { x: y, y: Math.max(0, 1 - (x + w)), w: h, h: w };
+}
+
 /**
  * A `Uint8ClampedArray` explicitly backed by a real `ArrayBuffer` (as
  * opposed to the wider `ArrayBufferLike`, which also covers
@@ -65,10 +90,10 @@ export function isIdentityTransform(t: EditTransform): boolean {
  * (never backed by shared memory), so this is a type-level fact, asserted
  * once at each array's construction site rather than re-derived by callers.
  */
-type Pixels = Uint8ClampedArray<ArrayBuffer>;
+export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 
 /** Raw RGBA pixel buffer, row-major, 4 bytes/pixel — the shape of `ImageData.data`. */
-interface PixelBuffer {
+export interface PixelBuffer {
   width: number;
   height: number;
   data: Pixels;
@@ -146,31 +171,6 @@ function rotatePixels90Clockwise(pixels: PixelBuffer): PixelBuffer {
   return { width, height, data };
 }
 
-/** Nearest-neighbor resample to exactly `targetWidth` x `targetHeight` — deterministic, no blending. */
-function resizePixelsNearestNeighbor(
-  pixels: PixelBuffer,
-  targetWidth: number,
-  targetHeight: number,
-): PixelBuffer {
-  const width = Math.max(1, Math.round(targetWidth));
-  const height = Math.max(1, Math.round(targetHeight));
-  const data = new Uint8ClampedArray(width * height * 4);
-
-  for (let row = 0; row < height; row++) {
-    const srcRow = Math.min(pixels.height - 1, Math.floor((row * pixels.height) / height));
-    for (let col = 0; col < width; col++) {
-      const srcCol = Math.min(pixels.width - 1, Math.floor((col * pixels.width) / width));
-      const srcIdx = (srcRow * pixels.width + srcCol) * 4;
-      const destIdx = (row * width + col) * 4;
-      data[destIdx] = pixels.data[srcIdx];
-      data[destIdx + 1] = pixels.data[srcIdx + 1];
-      data[destIdx + 2] = pixels.data[srcIdx + 2];
-      data[destIdx + 3] = pixels.data[srcIdx + 3];
-    }
-  }
-  return { width, height, data };
-}
-
 /** Crops `bitmap` to `box` (clamped to the source bounds), returning a new `ImageBitmap`. */
 export async function cropImage(bitmap: ImageBitmap, box: CropBox): Promise<ImageBitmap> {
   const pixels = bitmapToPixels(bitmap);
@@ -192,53 +192,33 @@ export async function rotateImage(bitmap: ImageBitmap, degrees: number): Promise
 }
 
 /**
- * Minimal uniform scale so a `w`×`h` image rotated by `rad` fully covers a
- * `w`×`h` frame (no empty corners) — used by the "fit to frame" rotation mode
- * and its live CSS preview, so both agree on the zoom factor.
+ * Largest canvas the app allocates, in pixels: iOS Safari's limit (4096 × 4096).
+ * Past it the canvas stays blank or `getImageData` throws.
  */
-export function fitToFrameScale(w: number, h: number, rad: number): number {
-  const cos = Math.abs(Math.cos(rad));
-  const sin = Math.abs(Math.sin(rad));
-  return Math.max(cos + (h / w) * sin, cos + (w / h) * sin);
-}
+export const MAX_CANVAS_PIXELS = 4096 * 4096;
 
 /**
  * Rotates `bitmap` by an arbitrary angle (degrees) via a canvas transform.
  * Unlike the exact 90°-increment {@link rotateImage}, off-axis angles must
  * resample, so this is not pixel-exact.
  *
- * The image is never scaled down, so its size stays constant:
- * - `fitToFrame` `false` (default): the image rotates at scale 1 and the
- *   canvas grows to the rotated bounding box — the whole (tilted) image stays
- *   visible, the freed corners are transparent.
- * - `fitToFrame` `true`: the canvas keeps the source width/height and the
- *   image is scaled up just enough to keep covering that rectangle, so it
- *   never leaves it (the overhang is cropped).
+ * The canvas grows to the rotated bounding box, so the whole (tilted) image
+ * stays visible and the freed corners are transparent. The image keeps its
+ * scale unless that box would pass {@link MAX_CANVAS_PIXELS}.
  */
 export async function rotateImageArbitrary(
   bitmap: ImageBitmap,
   degrees: number,
-  fitToFrame = false,
   crisp = false,
 ): Promise<ImageBitmap> {
   const rad = (degrees * Math.PI) / 180;
   const w = bitmap.width;
   const h = bitmap.height;
-  const cos = Math.abs(Math.cos(rad));
-  const sin = Math.abs(Math.sin(rad));
-
-  let outW: number;
-  let outH: number;
-  let scale: number;
-  if (fitToFrame) {
-    outW = w;
-    outH = h;
-    scale = fitToFrameScale(w, h, rad);
-  } else {
-    outW = Math.max(1, Math.round(w * cos + h * sin));
-    outH = Math.max(1, Math.round(w * sin + h * cos));
-    scale = 1;
-  }
+  const bounds = rotatedBounds(w, h, degrees);
+  const scale = Math.min(1, Math.sqrt(MAX_CANVAS_PIXELS / (bounds.w * bounds.h)));
+  const toPixels = scale === 1 ? Math.round : Math.floor; // never round up past the cap
+  const outW = Math.max(1, toPixels(bounds.w * scale));
+  const outH = Math.max(1, toPixels(bounds.h * scale));
 
   const ctx = getContext2D(outW, outH);
   // Flat / pixel-art sources: rotate with nearest-neighbor (no smoothing) so the
@@ -254,16 +234,6 @@ export async function rotateImageArbitrary(
   ctx.scale(scale, scale);
   ctx.drawImage(bitmap, -w / 2, -h / 2);
   return createImageBitmap(ctx.canvas);
-}
-
-/** Resizes `bitmap` to exactly `targetWidth` x `targetHeight` (nearest-neighbor). */
-export async function resizeImage(
-  bitmap: ImageBitmap,
-  targetWidth: number,
-  targetHeight: number,
-): Promise<ImageBitmap> {
-  const pixels = bitmapToPixels(bitmap);
-  return pixelsToBitmap(resizePixelsNearestNeighbor(pixels, targetWidth, targetHeight));
 }
 
 /**
@@ -326,7 +296,7 @@ export async function bakeTransform(
   const base = !hasRotation
     ? source
     : arbitrary
-      ? await rotateImageArbitrary(source, transform.rotation, false, crispRotation)
+      ? await rotateImageArbitrary(source, transform.rotation, crispRotation)
       : await rotateImage(source, norm);
   try {
     if (!transform.crop) {

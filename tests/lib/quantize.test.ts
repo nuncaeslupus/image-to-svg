@@ -6,6 +6,7 @@ import {
   quantizeRgba,
   rgbToHex,
   significantColorCount,
+  suggestInvert,
   type Rgb,
 } from "../../src/lib/quantize";
 
@@ -153,5 +154,38 @@ describe("binarizeToBlack", () => {
   it("leaves already-transparent pixels transparent", () => {
     const buf = binarizeToBlack(rgba([DARK, LIGHT], [0, 255]));
     expect(buf[3]).toBe(0);
+  });
+
+  it("invert paints the lighter class instead", () => {
+    const buf = binarizeToBlack(rgba([DARK, LIGHT]), true);
+    expect(buf[3]).toBe(0);
+    expect([...buf.slice(4)]).toEqual([0, 0, 0, 255]);
+  });
+
+  it("treats mostly transparent pixels as background", () => {
+    // A transparent logo's soft edge used to turn solid black and thicken it.
+    const buf = binarizeToBlack(rgba([DARK, DARK, DARK], [255, 200, 60]));
+    expect([buf[3], buf[7], buf[11]]).toEqual([255, 255, 0]);
+  });
+});
+
+describe("suggestInvert", () => {
+  const DARK: Rgb = [20, 20, 20];
+  const LIGHT: Rgb = [240, 240, 240];
+  /** 3 × 3: `middle` surrounded by `border`. */
+  const framed = (border: Rgb, middle: Rgb, borderAlpha = 255) =>
+    rgba(
+      Array.from({ length: 9 }, (_, i) => (i === 4 ? middle : border)),
+      Array.from({ length: 9 }, (_, i) => (i === 4 ? 255 : borderAlpha)),
+    );
+
+  it("is on for a light shape on dark, off for a dark shape on light", () => {
+    expect(suggestInvert(framed(DARK, LIGHT), 3, 3)).toBe(true);
+    expect(suggestInvert(framed(LIGHT, DARK), 3, 3)).toBe(false);
+  });
+
+  it("is on for a white shape on transparent, which would trace to nothing", () => {
+    expect(suggestInvert(framed(DARK, LIGHT, 0), 3, 3)).toBe(true);
+    expect(suggestInvert(framed(LIGHT, DARK, 0), 3, 3)).toBe(false);
   });
 });
