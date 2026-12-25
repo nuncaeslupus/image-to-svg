@@ -27,6 +27,16 @@ export type SupportedImageMimeType = (typeof SUPPORTED_IMAGE_MIME_TYPES)[number]
  */
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
+/**
+ * Long-edge cap for the decoded working copy. The trace never uses more than
+ * 1536 px, so 4096 leaves room to crop, while every later canvas stays inside
+ * iOS Safari's 16.7-megapixel limit.
+ */
+export const MAX_WORKING_DIMENSION = 4096;
+
+/** Above this many pixels (16384 × 16384, 1 GB decoded) the file is refused. */
+export const MAX_SOURCE_PIXELS = 16384 * 16384;
+
 /** Some platforms report BMP drag-drop with this legacy MIME type instead. */
 const BMP_MIME_ALIASES = new Set(["image/x-ms-bmp", "image/x-bmp"]);
 
@@ -87,12 +97,14 @@ const MAGIC_BYTE_SNIFFERS: Array<{
   },
 ];
 
-export type ImageDecodeErrorCode = "unsupported-format" | "decode-failed" | "file-too-large";
+export type ImageDecodeErrorCode =
+  "unsupported-format" | "decode-failed" | "file-too-large" | "too-many-pixels";
 
 /**
  * Typed/structured decode error so the UI layer can distinguish "this file
  * type isn't supported" from "this looked like a supported format but the
- * browser couldn't decode it" and show an appropriate message for each.
+ * browser couldn't decode it". The UI shows a translated text per `code`;
+ * `message` is for developers.
  */
 export class ImageDecodeError extends Error {
   readonly code: ImageDecodeErrorCode;
@@ -142,40 +154,110 @@ async function resolveSupportedMimeType(file: Blob): Promise<SupportedImageMimeT
   return sniffMimeType(head);
 }
 
+interface Size {
+  width: number;
+  height: number;
+}
+
 /**
- * Decodes a `File`/`Blob` into an `ImageBitmap` entirely client-side.
+ * The image's size as displayed (EXIF rotation applied), read through an
+ * `<img>`: it loads the header without decoding the pixels, in every format the
+ * browser knows. `null` when it can't tell; the decode then decides.
+ */
+async function readNaturalSize(file: Blob): Promise<Size | null> {
+  if (typeof Image === "undefined" || typeof URL.createObjectURL !== "function") return null;
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () =>
+        resolve(
+          img.naturalWidth && img.naturalHeight
+            ? { width: img.naturalWidth, height: img.naturalHeight }
+            : null,
+        );
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Scales `bitmap` down to the working cap, closing it. */
+async function shrinkToCap(bitmap: ImageBitmap): Promise<ImageBitmap> {
+  const scale = MAX_WORKING_DIMENSION / Math.max(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("2D canvas context is unavailable");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await createImageBitmap(canvas);
+  } finally {
+    bitmap.close();
+  }
+}
+
+export interface DecodedImage extends Size {
+  /** The working copy, at most {@link MAX_WORKING_DIMENSION} on its long edge. */
+  bitmap: ImageBitmap;
+  // width/height: the size of the original file, not of `bitmap`.
+}
+
+/**
+ * Decodes a `File`/`Blob` entirely client-side, scaling very large images down
+ * to {@link MAX_WORKING_DIMENSION} while decoding.
  *
  * Rejects with a typed {@link ImageDecodeError}:
  * - `"file-too-large"` — the file exceeds {@link MAX_IMAGE_BYTES} (25 MB).
+ * - `"too-many-pixels"` — more than {@link MAX_SOURCE_PIXELS} once decoded.
  * - `"unsupported-format"` — the file isn't one of PNG/JPEG/WebP/GIF/BMP/AVIF.
  * - `"decode-failed"` — the format looked supported but the browser's
  *   decoder rejected the bytes (corrupt/truncated file).
  */
-export async function decodeImage(file: File | Blob): Promise<ImageBitmap> {
+export async function decodeImage(file: File | Blob): Promise<DecodedImage> {
   if (file.size > MAX_IMAGE_BYTES) {
-    throw new ImageDecodeError(
-      "file-too-large",
-      "That image is larger than 25 MB. Please choose a smaller file.",
-    );
+    throw new ImageDecodeError("file-too-large", "File is larger than 25 MB.");
   }
 
   const mimeType = await resolveSupportedMimeType(file);
   if (!mimeType) {
+    throw new ImageDecodeError("unsupported-format", "Not a PNG, JPEG, WebP, GIF, BMP or AVIF.");
+  }
+
+  const natural = await readNaturalSize(file);
+  if (natural && natural.width * natural.height > MAX_SOURCE_PIXELS) {
     throw new ImageDecodeError(
-      "unsupported-format",
-      "Unsupported file type. Please choose a PNG, JPEG, WebP, GIF, BMP, or AVIF image.",
+      "too-many-pixels",
+      `Image is ${natural.width} × ${natural.height} pixels.`,
     );
   }
 
   try {
-    return await createImageBitmap(file);
+    let bitmap: ImageBitmap;
+    if (natural && Math.max(natural.width, natural.height) > MAX_WORKING_DIMENSION) {
+      // Only the long edge: the browser derives the other one, so the picture
+      // can't be distorted.
+      const edge = natural.width >= natural.height ? "resizeWidth" : "resizeHeight";
+      bitmap = await createImageBitmap(file, {
+        [edge]: MAX_WORKING_DIMENSION,
+        resizeQuality: "high",
+      });
+    } else {
+      bitmap = await createImageBitmap(file);
+    }
+    const { width, height } = natural ?? bitmap;
+    // Size unknown up front, or a browser that ignores the resize options.
+    if (Math.max(bitmap.width, bitmap.height) > MAX_WORKING_DIMENSION) {
+      bitmap = await shrinkToCap(bitmap);
+    }
+    return { bitmap, width, height };
   } catch (cause) {
-    throw new ImageDecodeError(
-      "decode-failed",
-      "This image could not be decoded. The file may be corrupted.",
-      {
-        cause,
-      },
-    );
+    throw new ImageDecodeError("decode-failed", "The browser could not decode the image.", {
+      cause,
+    });
   }
 }

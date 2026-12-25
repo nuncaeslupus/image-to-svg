@@ -4,7 +4,7 @@
  * immediate, worker-free cheap edit (background). This is the authoritative
  * boundary from status/specification.md §5 "Worker message contract" and
  * status/plan.md "Data flow" steps 3-6: `params` sent to the worker is
- * exactly the four retrace fields; background never appears in a worker
+ * exactly the retrace fields; background never appears in a worker
  * request. Worker-agnostic by design — the actual worker call is injected —
  * so the routing/debounce logic is unit-testable without a real Worker.
  */
@@ -13,7 +13,7 @@ import type { TraceParams } from "./traceProtocol";
 /** Background handling — see spec §5 local-storage contract. Cheap edit only, never retraces. */
 export type BackgroundMode = "transparent" | "solid";
 
-/** Every value the tweak panel exposes: the four retrace params plus background. */
+/** Every value the tweak panel exposes: the retrace params plus background. */
 export interface TweakValues extends TraceParams {
   background: BackgroundMode;
 }
@@ -27,27 +27,27 @@ export const DEFAULT_TWEAK_VALUES: TweakValues = {
   background: "transparent",
 };
 
-const RETRACE_KEYS = ["paletteSize", "smoothness", "detail", "contrast"] as const;
+const RETRACE_KEYS = ["paletteSize", "smoothness", "detail", "contrast", "invert"] as const;
 
 function retraceParamsChanged(a: TweakValues, b: TweakValues): boolean {
   return RETRACE_KEYS.some((key) => a[key] !== b[key]);
 }
 
-/** Narrows a full `TweakValues` snapshot to just the four fields the worker's
+/** Narrows a full `TweakValues` snapshot to just the fields the worker's
  * `TraceParams` cares about — shared so every call site (the debounced
- * pipeline here, the initial/retry trace, and the full-resolution export
- * trace) builds the worker request from the same field list. */
+ * pipeline here and the initial/retry trace) builds the worker request from the same field list. */
 export function toTraceParams({
   paletteSize,
   smoothness,
   detail,
   contrast,
+  invert,
 }: TweakValues): TraceParams {
-  return { paletteSize, smoothness, detail, contrast };
+  return { paletteSize, smoothness, detail, contrast, invert };
 }
 
 export interface TweakPipelineCallbacks {
-  /** Debounced; always a worker call. Receives only the four retrace params. */
+  /** Debounced; always a worker call. Receives only the retrace params. */
   runRetrace: (params: TraceParams) => void;
   /** Immediate; never a worker call. Receives the full tweak values. */
   applyCheapEdit: (values: TweakValues) => void;

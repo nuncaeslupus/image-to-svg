@@ -3,6 +3,9 @@ import type { TargetedPointerEvent } from "preact";
 import {
   IDENTITY_TRANSFORM,
   isIdentityTransform,
+  rotateCropQuarter,
+  rotatedBounds,
+  transformedSize,
   type EditTransform,
   type NormalizedRect,
 } from "../../lib/imageEdit";
@@ -79,14 +82,6 @@ function snapRotation(deg: number, shift: boolean, ctrl: boolean): number {
   return Math.round(deg);
 }
 
-/** Axis-aligned bounding box of a `w`×`h` rectangle rotated by `deg`. */
-function rotatedBounds(w: number, h: number, deg: number): { w: number; h: number } {
-  const rad = (deg * Math.PI) / 180;
-  const cos = Math.abs(Math.cos(rad));
-  const sin = Math.abs(Math.sin(rad));
-  return { w: w * cos + h * sin, h: w * sin + h * cos };
-}
-
 /** Moves the edge(s) a handle controls, keeping the crop rect inside [0,1].
  * Corner handles move two edges; edge handles ("n"/"e"/"s"/"w") move one. */
 function moveCropHandle(
@@ -112,6 +107,8 @@ function isCropped(crop: NormalizedRect | null): boolean {
 
 export interface EditorProps {
   image: ImageBitmap;
+  /** Size of the uploaded file, which `image` may be a scaled-down copy of. */
+  sourceSize: { width: number; height: number };
   /** The current pending transform (from the wizard) — seeds this visit's history. */
   transform: EditTransform;
   /** Called with the committed transform on any applied change / undo / redo / reset. */
@@ -129,7 +126,7 @@ export interface EditorProps {
  * frame in over the tilted image. Undo/Redo/Reset ride on `{angle, crop}`
  * snapshots — no bitmap history.
  */
-export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
+export function Editor({ image, sourceSize, transform, onChange, isFlat }: EditorProps) {
   const { m } = useI18n();
   const [history, setHistory] = useState<{ stack: EditTransform[]; index: number }>(() => ({
     stack: [transform],
@@ -189,7 +186,10 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
     if (!isIdentityTransform(committed)) commit(IDENTITY_TRANSFORM);
   }
   function rotate90(delta: 90 | -90) {
-    commit({ rotation: (((committed.rotation + delta) % 360) + 360) % 360, crop: committed.crop });
+    commit({
+      rotation: (((committed.rotation + delta) % 360) + 360) % 360,
+      crop: committed.crop && rotateCropQuarter(committed.crop, delta),
+    });
   }
   function zoomBy(factor: number) {
     setZoom((z) => {
@@ -249,6 +249,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
       const typing =
         target &&
         (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (typing) return;
       const mod = event.ctrlKey || event.metaKey;
       if (mod && (event.key === "z" || event.key === "Z")) {
         event.preventDefault();
@@ -261,7 +262,8 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
         actionsRef.current.redo();
         return;
       }
-      if (typing) return;
+      // Ctrl/Cmd+R (and Shift+those) is the browser's reload, not ours.
+      if (mod || event.altKey) return;
       if (event.key === "r" || event.key === "R") {
         event.preventDefault();
         actionsRef.current.rotate90(event.shiftKey ? -90 : 90);
@@ -284,8 +286,7 @@ export function Editor({ image, transform, onChange, isFlat }: EditorProps) {
   const dispW = bounds.w * fit;
   const dispH = bounds.h * fit;
 
-  const outW = Math.max(1, Math.round(bounds.w * cropRect.w));
-  const outH = Math.max(1, Math.round(bounds.h * cropRect.h));
+  const { width: outW, height: outH } = transformedSize(sourceSize, { rotation, crop });
 
   // ---- rotate-handle drag (orbit around the image centre) ----
   const rotateDragRef = useRef<{ pointerId: number; cx: number; cy: number; start: number } | null>(

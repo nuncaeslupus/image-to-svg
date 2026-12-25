@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { initVtracer, traceRgba } from "../../src/worker/vtracerTracer";
 import { bitmapFromPixels, readImagePixels } from "../../src/lib/imageEdit";
-import { downscaleForPreview } from "../../src/lib/previewDownscale";
+import { createTraceSource } from "../../src/lib/traceSource";
 import type { TraceParams } from "../../src/lib/traceProtocol";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -66,7 +66,7 @@ describe("preview trace budget (T11)", () => {
       // gate) and covers exactly what the production pipeline does per
       // retrace: downscale for the preview pass, then trace.
       const start = performance.now();
-      const previewBitmap = await downscaleForPreview(sourceBitmap);
+      const previewBitmap = await createTraceSource(sourceBitmap).bitmapFor("auto");
       const { width: pw, height: ph, data } = await readImagePixels(previewBitmap);
       const rgba = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       await traceRgba(rgba, pw, ph, DEFAULT_PARAMS);

@@ -19,10 +19,16 @@ async function makeFixtureBitmap(): Promise<ImageBitmap> {
  * assert the non-destructive transform the Editor writes (crop/rotate no
  * longer bake bitmaps — see the Editor rewrite).
  */
-function Harness({ image }: { image: ImageBitmap }) {
+function Harness({
+  image,
+  initial = IDENTITY_TRANSFORM,
+}: {
+  image: ImageBitmap;
+  initial?: EditTransform;
+}) {
   const [step, setStep] = useState<WizardStep>("edit");
   const [wizardImage, setWizardImage] = useState<ImageBitmap | null>(image);
-  const [transform, setTransform] = useState<EditTransform>(IDENTITY_TRANSFORM);
+  const [transform, setTransform] = useState<EditTransform>(initial);
   const [svg, setSvg] = useState<string | null>(null);
   const [tweakValues, setTweakValues] = useState<TweakValues | null>(null);
   const [fileName, setFileName] = useState<string | null>("fixture.png");
@@ -40,6 +46,7 @@ function Harness({ image }: { image: ImageBitmap }) {
       setTransform(IDENTITY_TRANSFORM);
       setFileName(nextFileName);
     },
+    sourceSize: wizardImage,
     fileName,
     isFlatSource: false,
     transform,
@@ -55,6 +62,8 @@ function Harness({ image }: { image: ImageBitmap }) {
       <p>current step: {wizard.step}</p>
       <p>rotation: {wizard.transform.rotation}</p>
       <p>cropped: {wizard.transform.crop ? "yes" : "no"}</p>
+      <p>crop: {JSON.stringify(wizard.transform.crop)}</p>
+      <input aria-label="some text field" />
       <button type="button" onClick={() => wizard.goTo("trace")}>
         go-trace
       </button>
@@ -111,6 +120,47 @@ describe("EditStep", () => {
     // Re-mounted Editor seeds from the persisted transform.
     expect(screen.getByText("rotation: 90")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /reset/i }));
+    await waitFor(() => expect(screen.getByText("rotation: 0")).toBeInTheDocument());
+  });
+
+  it("the crop follows the image on a quarter turn", async () => {
+    // The frame used to stay put, so it selected another part of the picture.
+    const user = userEvent.setup();
+    const crop = { x: 0, y: 0, w: 0.5, h: 0.25 };
+    render(<Harness image={await makeFixtureBitmap()} initial={{ rotation: 0, crop }} />);
+
+    await user.click(screen.getByRole("button", { name: /90° right/i }));
+    await screen.findByText('crop: {"x":0.75,"y":0,"w":0.25,"h":0.5}');
+    await user.click(screen.getByRole("button", { name: /90° left/i }));
+    await screen.findByText(`crop: ${JSON.stringify(crop)}`);
+  });
+
+  it("rotates on R but does not rotate on Ctrl+R, Cmd+R or Alt+R", async () => {
+    // Ctrl+R used to be swallowed: the page rotated the image instead of reloading.
+    render(<Harness image={await makeFixtureBitmap()} />);
+    for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+      const event = new KeyboardEvent("keydown", { key: "r", [modifier]: true, cancelable: true });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(screen.getByText("rotation: 0")).toBeInTheDocument();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
+    await waitFor(() => expect(screen.getByText("rotation: 90")).toBeInTheDocument());
+  });
+
+  it("leaves Ctrl+Z to a focused text field", async () => {
+    const user = userEvent.setup();
+    render(<Harness image={await makeFixtureBitmap()} />);
+    await user.click(screen.getByRole("button", { name: /90° right/i }));
+    await waitFor(() => expect(screen.getByText("rotation: 90")).toBeInTheDocument());
+
+    await user.click(screen.getByLabelText("some text field"));
+    await user.keyboard("{Control>}z{/Control}");
+    expect(screen.getByText("rotation: 90")).toBeInTheDocument();
+
+    screen.getByLabelText("some text field").blur();
+    await user.keyboard("{Control>}z{/Control}");
     await waitFor(() => expect(screen.getByText("rotation: 0")).toBeInTheDocument());
   });
 

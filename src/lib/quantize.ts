@@ -32,7 +32,7 @@ export type Rgb = [number, number, number];
  * colors when clustering. `sum*`/`count` recover the bucket's average color and
  * weight.
  */
-interface Bucket {
+export interface Bucket {
   sumR: number;
   sumG: number;
   sumB: number;
@@ -51,7 +51,7 @@ function bucketAverage(b: Bucket): Rgb {
 /** Buckets every opaque pixel by coarse color, accumulating a real average and
  * a pixel count per bucket. Transparent pixels (`a === 0`) are excluded — they
  * carry no color and would bias the palette toward black. */
-function buildBuckets(rgba: Uint8Array): Bucket[] {
+export function buildBuckets(rgba: Uint8Array | Uint8ClampedArray): Bucket[] {
   const map = new Map<number, Bucket>();
   for (let i = 0; i < rgba.length; i += 4) {
     if (rgba[i + 3] === 0) continue;
@@ -86,8 +86,11 @@ function buildBuckets(rgba: Uint8Array): Bucket[] {
  * fringe on an icon (it's a tiny tail beyond the coverage cutoff). The Colors
  * control uses it to avoid offering more palette steps than an image can fill.
  */
-export function significantColorCount(rgba: Uint8Array, coverage = 0.95): number {
-  const counts = buildBuckets(rgba)
+export function significantColorCount(
+  source: Uint8Array | Uint8ClampedArray | Bucket[],
+  coverage = 0.95,
+): number {
+  const counts = (Array.isArray(source) ? source : buildBuckets(source))
     .map((b) => b.count)
     .sort((a, b) => b - a);
   let total = 0;
@@ -170,9 +173,13 @@ function luminance([r, g, b]: Rgb): number {
  * color spread at its *bucket* median (each bucket counted once, so area
  * doesn't dominate), then take each box's dominant real color. Fewer distinct
  * colors than N yields fewer entries. Sorted dark→light for a tidy swatch ramp.
+ * Takes pixels, or their {@link buildBuckets} result to try several N cheaply.
  */
-export function medianCutPalette(rgba: Uint8Array, n: number): Rgb[] {
-  const buckets = buildBuckets(rgba);
+export function medianCutPalette(
+  source: Uint8Array | Uint8ClampedArray | Bucket[],
+  n: number,
+): Rgb[] {
+  const buckets = Array.isArray(source) ? source : buildBuckets(source);
   if (buckets.length === 0) return [];
   const target = Math.max(1, Math.floor(n));
   let boxes: Bucket[][] = [buckets];
@@ -273,34 +280,51 @@ function otsuThreshold(histogram: number[], total: number): number {
   return threshold;
 }
 
-/**
- * Black & white (N=1): split opaque pixels into two luminance classes at an
- * Otsu threshold, paint the darker class solid black and drop the lighter class
- * to transparent. Dark-on-light line art / logos come out as a clean black
- * silhouette on transparent that keeps every shape — including faint ones a
- * fixed threshold would merge into the background. Returns a new buffer; the
- * input is not mutated.
- *
- * ponytail: assumes the subject is the darker class (the dark-on-light case).
- * A light subject on a dark background would invert; add an invert toggle if
- * that case ever matters.
- */
-export function binarizeToBlack(rgba: Uint8Array): Uint8Array {
+/** Pixels less opaque than this count as background in Black & white, so the
+ * soft edge of a transparent image doesn't thicken into solid black. */
+const BW_ALPHA_MIN = 128;
+
+/** Luminance range, out of 255, within which light tones count as the same. */
+const ONE_TONE_SPREAD = 48;
+
+/** Where Black & white splits dark from light, or `null` when the image has no
+ * visible pixel. A drawing on transparent in close light tones (white with soft
+ * shading) is one class, not two. Tones further apart are detail to keep, such as
+ * the white glyph on a light-blue disc. */
+function bwThreshold(rgba: Uint8Array | Uint8ClampedArray): number | null {
   const histogram = new Array(256).fill(0);
   let total = 0;
   for (let i = 0; i < rgba.length; i += 4) {
-    if (rgba[i + 3] === 0) continue;
-    const lum = Math.round(luminance([rgba[i], rgba[i + 1], rgba[i + 2]]));
-    histogram[lum] += 1;
+    if (rgba[i + 3] < BW_ALPHA_MIN) continue;
+    histogram[Math.round(luminance([rgba[i], rgba[i + 1], rgba[i + 2]]))] += 1;
     total += 1;
   }
+  if (total === 0) return null;
+  const transparent = 1 - total / (rgba.length / 4);
+  const darkest = histogram.findIndex((count) => count > 0);
+  const lightest = histogram.reduce((last, count, i) => (count > 0 ? i : last), 0);
+  const oneTone = lightest - darkest <= ONE_TONE_SPREAD;
+  if (transparent > 0.1 && darkest >= 128 && oneTone) return 127;
+  return otsuThreshold(histogram, total);
+}
+
+/**
+ * Black & white (N=1): split the pixels into two luminance classes at an Otsu
+ * threshold, paint one class solid black and drop the other to transparent.
+ * Dark-on-light line art / logos come out as a clean black silhouette on
+ * transparent that keeps every shape — including faint ones a fixed threshold
+ * would merge into the background. Returns a new buffer; the input is not mutated.
+ *
+ * The painted class is the darker one, or the lighter one with `invert` (a white
+ * logo on a dark background). {@link suggestInvert} picks the default.
+ */
+export function binarizeToBlack(rgba: Uint8Array, invert = false): Uint8Array {
   const out = new Uint8Array(rgba);
-  if (total === 0) return out;
-  const threshold = otsuThreshold(histogram, total);
+  const threshold = bwThreshold(rgba);
   for (let i = 0; i < out.length; i += 4) {
-    if (out[i + 3] === 0) continue;
-    const lum = luminance([out[i], out[i + 1], out[i + 2]]);
-    if (lum <= threshold) {
+    const opaque = threshold !== null && out[i + 3] >= BW_ALPHA_MIN;
+    const dark = opaque && isDark(out, i, threshold);
+    if (opaque && dark !== invert) {
       out[i] = 0;
       out[i + 1] = 0;
       out[i + 2] = 0;
@@ -310,6 +334,46 @@ export function binarizeToBlack(rgba: Uint8Array): Uint8Array {
     }
   }
   return out;
+}
+
+function isDark(rgba: Uint8Array | Uint8ClampedArray, i: number, threshold: number): boolean {
+  return Math.round(luminance([rgba[i], rgba[i + 1], rgba[i + 2]])) <= threshold;
+}
+
+/**
+ * Whether Black & white should start inverted: the subject is assumed to be
+ * whatever the image's border is not. True when most of the border is dark. With a
+ * mostly transparent border, true when nothing visible is dark and the lighter
+ * tone covers more than the other: a white logo, with or without an accent.
+ */
+export function suggestInvert(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+): boolean {
+  const threshold = bwThreshold(rgba);
+  if (threshold === null) return false;
+  let border = 0;
+  let dark = 0;
+  let clear = 0;
+  for (let y = 0; y < height; y++) {
+    const step = y === 0 || y === height - 1 ? 1 : Math.max(1, width - 1);
+    for (let x = 0; x < width; x += step) {
+      const i = (y * width + x) * 4;
+      border += 1;
+      if (rgba[i + 3] < BW_ALPHA_MIN) clear += 1;
+      else if (isDark(rgba, i, threshold)) dark += 1;
+    }
+  }
+  if (dark * 2 > border) return true;
+  if (clear * 2 <= border) return false;
+  let balance = 0; // lighter minus darker pixels
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] < BW_ALPHA_MIN) continue;
+    if (isDark(rgba, i, 127)) return false;
+    balance += isDark(rgba, i, threshold) ? -1 : 1;
+  }
+  return balance > 0;
 }
 
 /** `[r, g, b]` → `"#rrggbb"`. */

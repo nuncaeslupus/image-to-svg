@@ -6,7 +6,8 @@ import {
   IDENTITY_TRANSFORM,
   isIdentityTransform,
   readImagePixels,
-  resizeImage,
+  rotateCropQuarter,
+  transformedSize,
   rotateImage,
 } from "../../src/lib/imageEdit";
 
@@ -85,18 +86,6 @@ describe("imageEdit", () => {
     expect(pixelAt(pixels, 0, 1)).toEqual(pixelColor(0));
     expect(pixelAt(pixels, 3, 0)).toEqual(pixelColor(7));
     expect(pixelAt(pixels, 3, 1)).toEqual(pixelColor(3));
-  });
-
-  it("test_resizeImage_targetDimensions_matchesOutputDimensions", async () => {
-    const bitmap = await makeFixtureBitmap();
-
-    const resizedUp = await resizeImage(bitmap, 9, 5);
-    expect(resizedUp.width).toBe(9);
-    expect(resizedUp.height).toBe(5);
-
-    const resizedDown = await resizeImage(bitmap, 2, 1);
-    expect(resizedDown.width).toBe(2);
-    expect(resizedDown.height).toBe(1);
   });
 
   it("test_editRoundtrip_rotateFourTimes_pixelDiffIsZero", async () => {
@@ -183,5 +172,45 @@ describe("bakeTransform", () => {
     expect(isIdentityTransform({ rotation: -720, crop: null })).toBe(true);
     expect(isIdentityTransform({ rotation: 90, crop: null })).toBe(false);
     expect(isIdentityTransform({ rotation: 0, crop: { x: 0, y: 0, w: 1, h: 1 } })).toBe(false);
+  });
+});
+
+describe("rotateCropQuarter", () => {
+  const crop = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 };
+
+  it("keeps the crop on the same part of the picture", async () => {
+    // Top-left pixel cropped, then a quarter turn right: the pixel is now at the
+    // top right. The frame used to stay top-left and select another part.
+    const bitmap = await makeFixtureBitmap(); // 4 × 2
+    const corner = { x: 0, y: 0, w: 0.25, h: 0.5 };
+    const baked = await bakeTransform(bitmap, {
+      rotation: 90,
+      crop: rotateCropQuarter(corner, 90),
+    });
+    expect([baked.width, baked.height]).toEqual([1, 1]);
+    expect(pixelAt(await readImagePixels(baked), 0, 0)).toEqual(pixelColor(0));
+  });
+
+  it("four turns, or a turn and its opposite, return to the start", () => {
+    const right = (c: typeof crop) => rotateCropQuarter(c, 90);
+    for (const back of [right(right(right(right(crop)))), rotateCropQuarter(right(crop), -90)]) {
+      expect(back.x).toBeCloseTo(crop.x);
+      expect(back.y).toBeCloseTo(crop.y);
+      expect(back.w).toBeCloseTo(crop.w);
+      expect(back.h).toBeCloseTo(crop.h);
+    }
+  });
+});
+
+describe("transformedSize", () => {
+  it("matches what baking produces", async () => {
+    const bitmap = await makeFixtureBitmap();
+    for (const rotation of [0, 90, 180, 270]) {
+      for (const crop of [null, { x: 0.5, y: 0, w: 0.5, h: 0.5 }]) {
+        const baked = await bakeTransform(bitmap, { rotation, crop });
+        const { width, height } = baked;
+        expect(transformedSize(bitmap, { rotation, crop })).toEqual({ width, height });
+      }
+    }
   });
 });

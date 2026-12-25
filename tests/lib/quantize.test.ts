@@ -6,6 +6,7 @@ import {
   quantizeRgba,
   rgbToHex,
   significantColorCount,
+  suggestInvert,
   type Rgb,
 } from "../../src/lib/quantize";
 
@@ -153,5 +154,70 @@ describe("binarizeToBlack", () => {
   it("leaves already-transparent pixels transparent", () => {
     const buf = binarizeToBlack(rgba([DARK, LIGHT], [0, 255]));
     expect(buf[3]).toBe(0);
+  });
+
+  it("invert paints the lighter class instead", () => {
+    const buf = binarizeToBlack(rgba([DARK, LIGHT]), true);
+    expect(buf[3]).toBe(0);
+    expect([...buf.slice(4)]).toEqual([0, 0, 0, 255]);
+  });
+
+  it("treats mostly transparent pixels as background", () => {
+    // A transparent logo's soft edge used to turn solid black and thicken it.
+    const buf = binarizeToBlack(rgba([DARK, DARK, DARK], [255, 200, 60]));
+    expect([buf[3], buf[7], buf[11]]).toEqual([255, 255, 0]);
+  });
+});
+
+describe("suggestInvert", () => {
+  const DARK: Rgb = [20, 20, 20];
+  const LIGHT: Rgb = [240, 240, 240];
+  /** 3 × 3: `middle` surrounded by `border`. */
+  const framed = (border: Rgb, middle: Rgb, borderAlpha = 255) =>
+    rgba(
+      Array.from({ length: 9 }, (_, i) => (i === 4 ? middle : border)),
+      Array.from({ length: 9 }, (_, i) => (i === 4 ? 255 : borderAlpha)),
+    );
+
+  it("is on for a light shape on dark, off for a dark shape on light", () => {
+    expect(suggestInvert(framed(DARK, LIGHT), 3, 3)).toBe(true);
+    expect(suggestInvert(framed(LIGHT, DARK), 3, 3)).toBe(false);
+  });
+
+  it("is on for a white shape on transparent, which would trace to nothing", () => {
+    expect(suggestInvert(framed(DARK, LIGHT, 0), 3, 3)).toBe(true);
+    expect(suggestInvert(framed(LIGHT, DARK, 0), 3, 3)).toBe(false);
+  });
+
+  it("keeps the detail inside a light logo on transparent", () => {
+    // Treating every light color as one class turned these into solid discs.
+    const pairs: [Rgb, Rgb][] = [
+      [[29, 161, 242], LIGHT], // blue disc, white glyph
+      [LIGHT, [255, 140, 0]], // white disc, orange glyph
+      [LIGHT, [153, 153, 153]], // white card, gray text
+    ];
+    for (const [disc, glyph] of pairs) {
+      const pixels = rgba([DARK, disc, glyph, DARK, DARK], [0, 255, 255, 0, 0]);
+      const buf = binarizeToBlack(pixels, suggestInvert(pixels, 5, 1));
+      expect(buf[7]).not.toBe(buf[11]);
+    }
+  });
+
+  it("starts from the main tone of a light logo on transparent, not its accent", () => {
+    const logo = (main: Rgb, accent: Rgb) =>
+      rgba(
+        [DARK, main, main, main, accent, DARK, DARK, DARK, DARK],
+        [0, 255, 255, 255, 255, 0, 0, 0, 0],
+      );
+    expect(suggestInvert(logo(LIGHT, [255, 140, 0]), 9, 1)).toBe(true);
+    expect(suggestInvert(logo([255, 140, 0], LIGHT), 9, 1)).toBe(false);
+    expect(suggestInvert(logo(LIGHT, DARK), 9, 1)).toBe(false); // has dark lines: trace those
+  });
+
+  it("keeps every tone of a two-tone light shape on transparent", () => {
+    const tones = rgba([DARK, LIGHT, [215, 215, 215], DARK, DARK], [0, 255, 255, 0, 0]);
+    expect(suggestInvert(tones, 5, 1)).toBe(true);
+    const buf = binarizeToBlack(tones, true);
+    expect([buf[3], buf[7], buf[11], buf[15]]).toEqual([0, 255, 255, 0]);
   });
 });

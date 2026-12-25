@@ -33,7 +33,7 @@ format-check:
 typecheck:
 	npm run typecheck
 
-# Full local gate: everything CI runs, in one command.
+# Local gate. CI also runs `npm run e2e` and checks `make wasm`.
 ci: lint typecheck test test-build
 
 # Rebuild src/wasm/ from vtracer-wasm/. Needs rustup and the wasm-bindgen CLI.

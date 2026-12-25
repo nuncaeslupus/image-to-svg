@@ -1,10 +1,10 @@
-/// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { configDefaults, defineConfig } from "vitest/config";
 import preact from "@preact/preset-vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig(({ command }) => ({
-  base: command === "build" ? "/image-to-svg/" : "/",
+export default defineConfig(({ command, isPreview }) => ({
+  // The preview serves the built files, which already point at the Pages sub-path.
+  base: command === "build" || isPreview ? "/image-to-svg/" : "/",
   build: {
     // One HTML shell per language + page, so crawlers get each version at its
     // own URL (a client-side toggle can't change a crawler's view). Vite keeps
@@ -68,6 +68,7 @@ export default defineConfig(({ command }) => ({
   test: {
     globals: true,
     environment: "jsdom",
+    exclude: [...configDefaults.exclude, "tests/e2e/**"],
     setupFiles: ["./tests/setup.ts"],
   },
 }));

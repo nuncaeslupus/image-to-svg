@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { TargetedDragEvent, TargetedEvent } from "preact";
 import type { Wizard } from "../lib/wizard";
-import { decodeImage, ImageDecodeError, SUPPORTED_IMAGE_MIME_TYPES } from "../lib/imageDecode";
+import {
+  decodeImage,
+  ImageDecodeError,
+  SUPPORTED_IMAGE_MIME_TYPES,
+  type ImageDecodeErrorCode,
+} from "../lib/imageDecode";
 import { ReplaceIcon, UploadTrayIcon, XIcon } from "../components/shellIcons";
-import { useI18n } from "../lib/i18n";
+import { useI18n, type Messages } from "../lib/i18n";
 import styles from "./UploadStep.module.css";
+
+const DECODE_ERROR_KEYS = {
+  "file-too-large": "decodeTooLarge",
+  "too-many-pixels": "decodeTooManyPixels",
+  "unsupported-format": "decodeUnsupported",
+  "decode-failed": "decodeCorrupt",
+} as const satisfies Record<ImageDecodeErrorCode, keyof Messages>;
 
 type Status =
   { kind: "idle" } | { kind: "decoding"; fileName: string } | { kind: "error"; message: string };
@@ -37,17 +49,18 @@ export function UploadStep({ wizard }: { wizard: Wizard }) {
       decodingRef.current = true;
       setStatus({ kind: "decoding", fileName: file.name });
       try {
-        const bitmap = await decodeImage(file);
+        const { bitmap, width, height } = await decodeImage(file);
         // The decoded bitmap is the immutable source: Edit's crop/rotate are
         // non-destructive (a pending transform baked only at trace time), so
         // there's no separate pristine copy to keep anymore.
-        wizard.replaceImage(bitmap, file.name);
+        wizard.replaceImage(bitmap, file.name, { width, height });
         // A fresh source invalidates any previously traced SVG.
         wizard.setSvg(null);
         setStatus({ kind: "idle" });
         wizard.next();
       } catch (err) {
-        const message = err instanceof ImageDecodeError ? err.message : m.decodeGenericError;
+        const message =
+          err instanceof ImageDecodeError ? m[DECODE_ERROR_KEYS[err.code]] : m.decodeGenericError;
         setStatus({ kind: "error", message });
       } finally {
         decodingRef.current = false;
@@ -154,7 +167,7 @@ export function UploadStep({ wizard }: { wizard: Wizard }) {
               <div className={styles.infoItem}>
                 <span className={styles.infoLabel}>{m.dimensions}</span>
                 <span className={`${styles.infoValue} mono`}>
-                  {image.width} × {image.height}
+                  {(wizard.sourceSize ?? image).width} × {(wizard.sourceSize ?? image).height}
                 </span>
               </div>
             </div>

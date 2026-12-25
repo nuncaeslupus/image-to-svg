@@ -17,6 +17,7 @@
     "test": "vitest run --exclude tests/build.test.ts",
     "test:watch": "vitest --exclude tests/build.test.ts",
     "test:build": "vitest run tests/build.test.ts",
+    "e2e": "npm run build && playwright test",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"*.{json,js,ts}\" \"index.html\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"*.{json,js,ts}\" \"index.html\"",

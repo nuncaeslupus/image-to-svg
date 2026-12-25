@@ -66,9 +66,10 @@ A wizard: **Upload, Edit, Trace, Export**.
   and Contrast; transparent or solid background. Hold to compare with the original.
 - **Export:** download or copy the SVG, set the output width and height, see the
   estimated file size and path count.
-- **Fast tweaks:** tracing runs in a Web Worker on a downscaled preview;
-  background and size changes edit the SVG without retracing.
-  Export retraces once at full resolution.
+- **Fast tweaks:** tracing runs in a Web Worker on a downscaled copy (up to
+  1536 px for logos, drawings and black & white; 640 px for photos), and the file
+  you export is the one you see. Background and size changes edit the SVG without
+  retracing.
 - **Private and offline:** a static site on GitHub Pages, installable as a PWA.
 
 ## How it works

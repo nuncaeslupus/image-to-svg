@@ -5,8 +5,7 @@
  *
  * T3 wires the real VTracer WASM engine (`createVtracerTracer`, see
  * ./vtracerTracer) behind the `Tracer` interface — the message shapes here
- * don't change. `stubTracer` is retained as a lightweight test double for the
- * protocol tests, which must not depend on the WASM module.
+ * don't change.
  *
  * The protocol logic (`handleTraceMessage`) is exported as a plain, testable
  * function decoupled from the raw `Worker`/`postMessage` globals, so it can be
@@ -17,16 +16,6 @@
  */
 import type { Tracer, TraceRequest, TraceResponse } from "../lib/traceProtocol";
 import { createVtracerTracer } from "./vtracerTracer";
-
-/** Minimal deterministic Tracer double for protocol tests (no WASM). */
-export const stubTracer: Tracer = {
-  trace(bitmap, _params) {
-    void _params;
-    const { width, height } = bitmap;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"></svg>`;
-    return Promise.resolve({ svg, pathCount: 0 });
-  },
-};
 
 /**
  * Worker-side supersede guard: last-tweak-wins (src/lib/traceProtocol.ts's
@@ -94,6 +83,25 @@ export async function handleTraceMessage(
   }
 }
 
+/**
+ * The worker's `onmessage`: traces a request unless a newer one is already
+ * waiting. A trace is one synchronous WASM call, so requests sent meanwhile sit
+ * in the message queue unseen. Yielding a macrotask before each trace lets every
+ * queued message be observed first; without it each one would be traced in full.
+ */
+export function createTraceMessageHandler(
+  tracer: Tracer,
+  post: (response: TraceResponse) => void,
+): (event: MessageEvent<TraceRequest>) => Promise<void> {
+  const guard = createSupersedeGuard();
+  return async ({ data: request }) => {
+    guard.observe(request.requestId);
+    await new Promise((resolve) => setTimeout(resolve));
+    const response = await handleTraceMessage(request, tracer, guard.isSuperseded);
+    if (response) post(response);
+  };
+}
+
 /** Minimal shape of the dedicated-worker global scope this file needs. */
 interface WorkerScope {
   onmessage: ((event: MessageEvent<TraceRequest>) => void) | null;
@@ -109,13 +117,8 @@ const workerScope: WorkerScope | undefined =
     : undefined;
 
 if (workerScope) {
-  const tracer = createVtracerTracer();
-  const guard = createSupersedeGuard();
-  workerScope.onmessage = (event: MessageEvent<TraceRequest>) => {
-    const request = event.data;
-    guard.observe(request.requestId);
-    void handleTraceMessage(request, tracer, guard.isSuperseded).then((response) => {
-      if (response) workerScope.postMessage(response);
-    });
-  };
+  const handle = createTraceMessageHandler(createVtracerTracer(), (response) =>
+    workerScope.postMessage(response),
+  );
+  workerScope.onmessage = (event) => void handle(event);
 }

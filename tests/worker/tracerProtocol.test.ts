@@ -1,10 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTraceDispatcher, createTraceRequest } from "../../src/lib/traceProtocol";
+import {
+  createTraceDispatcher,
+  createTraceRequest,
+  type Tracer,
+  type TraceRequest,
+} from "../../src/lib/traceProtocol";
 import {
   createSupersedeGuard,
+  createTraceMessageHandler,
   handleTraceMessage,
-  stubTracer,
 } from "../../src/worker/tracer.worker";
+
+/** Deterministic Tracer double: these tests must not depend on the WASM module. */
+const stubTracer: Tracer = {
+  trace: ({ width, height }) =>
+    Promise.resolve({ svg: `<svg viewBox="0 0 ${width} ${height}"></svg>`, pathCount: 0 }),
+};
 
 function fakeBitmap(width: number, height: number, close = () => {}): ImageBitmap {
   return { width, height, close } as unknown as ImageBitmap;
@@ -73,6 +84,48 @@ describe("tracer worker protocol", () => {
       const guard = createSupersedeGuard();
       expect(guard.isSuperseded("req-1")).toBe(true);
     });
+  });
+
+  it("skips queued requests that a newer one replaced", async () => {
+    // Real message queue: B and C arrive while A's synchronous trace blocks the
+    // thread. Calling observe() by hand hid that the guard never saw them in time.
+    const { port1, port2 } = new MessageChannel();
+    const traced: number[] = [];
+    const send = (width: number) =>
+      port1.postMessage({
+        type: "trace",
+        requestId: `r${width}`,
+        image: { bitmap: { width }, width, height: 1 },
+        params: { paletteSize: "auto", smoothness: 50, detail: 50, contrast: 0 },
+      });
+    const done = new Promise<void>((resolve) => {
+      const handle = createTraceMessageHandler(
+        {
+          trace: ({ width }) => {
+            traced.push(width);
+            if (width === 1) {
+              send(2);
+              send(3);
+              send(4);
+              const until = performance.now() + 30;
+              while (performance.now() < until);
+            }
+            return Promise.resolve({ svg: "<svg/>", pathCount: 0 });
+          },
+        },
+        (response) => {
+          if (response.requestId === "r4") resolve();
+        },
+      );
+      port2.onmessage = (event: MessageEvent<TraceRequest>) => {
+        Object.assign(event.data.image.bitmap, { close() {} }); // functions don't clone
+        void handle(event);
+      };
+    });
+    send(1);
+    await done;
+    port1.close();
+    expect(traced).toEqual([1, 4]);
   });
 
   describe("handleTraceMessage supersede handling", () => {
