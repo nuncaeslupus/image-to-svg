@@ -188,4 +188,11 @@ describe("suggestInvert", () => {
     expect(suggestInvert(framed(DARK, LIGHT, 0), 3, 3)).toBe(true);
     expect(suggestInvert(framed(LIGHT, DARK, 0), 3, 3)).toBe(false);
   });
+
+  it("keeps every tone of a two-tone light shape on transparent", () => {
+    const tones = rgba([DARK, LIGHT, [215, 215, 215], DARK, DARK], [0, 255, 255, 0, 0]);
+    expect(suggestInvert(tones, 5, 1)).toBe(true);
+    const buf = binarizeToBlack(tones, true);
+    expect([buf[3], buf[7], buf[11], buf[15]]).toEqual([0, 255, 255, 0]);
+  });
 });

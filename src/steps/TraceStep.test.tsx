@@ -10,9 +10,14 @@ import { TraceStep } from "./TraceStep";
 class FakeWorker {
   static requests: TraceRequest[] = [];
   static reply: (request: TraceRequest) => TraceResponse;
+  /** How many of the next workers fail to load. */
+  static broken = 0;
+  onerror: (() => void) | null = null;
+  private loads = FakeWorker.broken-- <= 0;
   onmessage: ((event: { data: TraceResponse }) => void) | null = null;
   postMessage(request: TraceRequest) {
     FakeWorker.requests.push(request);
+    if (!this.loads) return queueMicrotask(() => this.onerror?.());
     queueMicrotask(() => this.onmessage?.({ data: FakeWorker.reply(request) }));
   }
   terminate() {}
@@ -37,6 +42,7 @@ async function renderWithImage() {
 
 beforeEach(() => {
   FakeWorker.requests = [];
+  FakeWorker.broken = 0;
   FakeWorker.reply = ({ requestId }) => ({
     type: "trace-result",
     requestId,
@@ -63,6 +69,15 @@ describe("TraceStep", () => {
 
     await waitFor(() => expect(wizard.svg).toContain("<svg"));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts a new worker after one that failed to load", async () => {
+    // Trying again used to post to the dead worker and wait forever.
+    FakeWorker.broken = 1;
+    await renderWithImage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("failed to start");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(wizard.svg).toContain("<svg"));
   });
 
   it("shows a translated message, not the tracer's own", async () => {

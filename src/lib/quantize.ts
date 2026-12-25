@@ -284,8 +284,9 @@ function otsuThreshold(histogram: number[], total: number): number {
  * soft edge of a transparent image doesn't thicken into solid black. */
 const BW_ALPHA_MIN = 128;
 
-/** The Otsu threshold over the pixels Black & white looks at, or `null` when
- * the image has none. */
+/** Where Black & white splits dark from light, or `null` when the image has no
+ * visible pixel. An all-light drawing on transparent is one class, not two: its
+ * lighter and darker tones all belong to the shape. */
 function bwThreshold(rgba: Uint8Array | Uint8ClampedArray): number | null {
   const histogram = new Array(256).fill(0);
   let total = 0;
@@ -294,7 +295,11 @@ function bwThreshold(rgba: Uint8Array | Uint8ClampedArray): number | null {
     histogram[Math.round(luminance([rgba[i], rgba[i + 1], rgba[i + 2]]))] += 1;
     total += 1;
   }
-  return total === 0 ? null : otsuThreshold(histogram, total);
+  if (total === 0) return null;
+  const transparent = 1 - total / (rgba.length / 4);
+  const darkest = histogram.findIndex((count) => count > 0);
+  if (transparent > 0.1 && darkest >= 128) return 127;
+  return otsuThreshold(histogram, total);
 }
 
 /**

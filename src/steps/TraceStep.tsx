@@ -112,39 +112,46 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
     const traceSource = source;
     let latestRun = 0;
 
-    const worker = new Worker(new URL("../worker/tracer.worker.ts", import.meta.url), {
-      type: "module",
-    });
+    let worker: Worker | null = null;
+    function startWorker(): Worker {
+      const started = new Worker(new URL("../worker/tracer.worker.ts", import.meta.url), {
+        type: "module",
+      });
 
-    worker.onmessage = (event: MessageEvent<unknown>) => {
-      if (!isTraceResponse(event.data)) return;
-      const response = dispatcherRef.current.acceptResponse(event.data);
-      if (!response) return; // stale — superseded by a later request, discard (last-tweak-wins)
+      started.onmessage = (event: MessageEvent<unknown>) => {
+        if (!isTraceResponse(event.data)) return;
+        const response = dispatcherRef.current.acceptResponse(event.data);
+        if (!response) return; // stale — superseded by a later request, discard (last-tweak-wins)
 
-      setBusy(false);
-      if (response.type === "trace-result") {
-        rawSvgRef.current = response.svg;
-        setError(null);
-        setTracedSvg(applyBackground(response.svg, valuesRef.current.background));
-      } else {
-        console.error("Trace failed:", response.message);
-        setError(mRef.current.traceFailed);
-      }
-    };
+        setBusy(false);
+        if (response.type === "trace-result") {
+          rawSvgRef.current = response.svg;
+          setError(null);
+          setTracedSvg(applyBackground(response.svg, valuesRef.current.background));
+        } else {
+          console.error("Trace failed:", response.message);
+          setError(mRef.current.traceFailed);
+        }
+      };
 
-    // The worker module can fail to load entirely (offline first visit, a
-    // bad deploy path) — with only `onmessage` wired, no message ever
-    // arrives and the UI is stuck on m.tracing forever with controls
-    // disabled. `onerror`/`onmessageerror` make sure `busy` always clears and
-    // the user gets an actionable error instead.
-    worker.onerror = () => {
-      setBusy(false);
-      setError(mRef.current.tracerFailedStart);
-    };
-    worker.onmessageerror = () => {
-      setBusy(false);
-      setError(mRef.current.tracerBadResponse);
-    };
+      // The worker module can fail to load entirely (offline first visit, a
+      // bad deploy path) — with only `onmessage` wired, no message ever
+      // arrives and the UI is stuck on m.tracing forever with controls
+      // disabled. `onerror`/`onmessageerror` make sure `busy` always clears and
+      // the user gets an actionable error instead.
+      started.onerror = () => {
+        // It may never have loaded; drop it, so "Try again" starts a new one.
+        started.terminate();
+        worker = null;
+        setBusy(false);
+        setError(mRef.current.tracerFailedStart);
+      };
+      started.onmessageerror = () => {
+        setBusy(false);
+        setError(mRef.current.tracerBadResponse);
+      };
+      return started;
+    }
 
     async function runRetrace(params: TraceParams) {
       const run = ++latestRun;
@@ -163,6 +170,7 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
           { ...params, invert },
         );
         dispatcherRef.current.registerSent(request.requestId);
+        worker ??= startWorker();
         worker.postMessage(request, [bitmap]);
       } catch (error) {
         if (run !== latestRun) return;
@@ -199,7 +207,7 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
       latestRun = -1;
       pipelineRef.current?.dispose();
       pipelineRef.current = null;
-      worker.terminate();
+      worker?.terminate();
     };
     // Re-runs only if the working image itself is replaced; intentionally
     // ignores `values`/callbacks, which are read via refs above.
