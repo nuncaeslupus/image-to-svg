@@ -62,7 +62,7 @@ export interface Wizard {
   setTransform: (transform: EditTransform) => void;
   /**
    * The current traced SVG markup (T6/T8), threaded to Export (T9). `null`
-   * until Trace & Tweak produces a first result.
+   * until there is a result for the current image, edit and trace settings.
    */
   svg: string | null;
   /** Replaces the current traced SVG — called on every trace result / cheap edit. */

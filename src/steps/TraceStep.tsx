@@ -44,8 +44,8 @@ const PREVIEW_COUNTS = PALETTE_OPTIONS.filter((p): p is number => typeof p === "
  * previously remounted this component from scratch, resetting tweaks to
  * defaults and re-tracing over the user's actual result. On mount, an
  * already-published `wizard.svg` is reused as-is (no re-trace); a fresh trace
- * only runs when there's nothing to reuse (first visit, or after an edit
- * invalidated it — see EditStep).
+ * only runs when there's nothing to reuse (first visit, after an edit
+ * invalidated it — see EditStep — or when a setting changed since).
  */
 export function TraceStep({ wizard }: { wizard: Wizard }) {
   const { m } = useI18n();
@@ -201,11 +201,12 @@ export function TraceStep({ wizard }: { wizard: Wizard }) {
 
     // Initial trace on mount — but only when there's nothing to reuse.
     // `wizard.svg` already holds a valid result for the current image unless
-    // this is the first-ever visit or an edit invalidated it (EditStep sets
-    // it to `null`); re-tracing unconditionally here would overwrite the
+    // this is the first-ever visit, or an edit or a setting change set it to
+    // `null`. The refs catch a change made after the render this effect belongs
+    // to, which still sees the old `wizard.svg`. Re-tracing unconditionally here would overwrite the
     // user's tweaked result with a fresh default-params trace on every
     // Trace <-> Export round trip.
-    if (!wizard.svg) {
+    if (!wizard.svg || tracedRef.current !== wantedRef.current) {
       void runRetrace(toTraceParams(valuesRef.current));
     }
 
