@@ -18,11 +18,14 @@ if [ "$have" != "$want" ]; then
   exit 1
 fi
 
-# Panic messages embed source paths; map them so the output does not depend on
-# (or reveal) the folder it was built in.
-export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$crate=/vtracer-wasm"
-export CARGO_TARGET_DIR="$target"
 cd "$crate"
+# Panic messages embed source paths; map them so the output does not depend on
+# (or reveal) where it was built. The standard library's are already mapped to
+# /rustc/<commit>, except when the rust-src component is installed.
+commit="$(rustc -vV | sed -n 's/^commit-hash: //p')"
+sep=$'\x1f' # CARGO_ENCODED_RUSTFLAGS keeps paths with spaces in one piece
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo${sep}--remap-path-prefix=$crate=/vtracer-wasm${sep}--remap-path-prefix=$(rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$commit"
+export CARGO_TARGET_DIR="$target"
 cargo build --release --locked --target wasm32-unknown-unknown
 wasm-bindgen --target web --remove-name-section --remove-producers-section --out-dir "$root/src/wasm" --out-name vtracer_wasm \
   "$target/wasm32-unknown-unknown/release/vtracer_wasm.wasm"

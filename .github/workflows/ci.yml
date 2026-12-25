@@ -38,6 +38,7 @@ jobs:
   wasm:
     runs-on: ubuntu-latest
     env:
+      # Bump both by hand when wasm-bindgen changes in vtracer-wasm/Cargo.lock.
       WASM_BINDGEN_VERSION: 0.2.126
       WASM_BINDGEN_SHA256: 064948d58e2d6c0a745216477a639ba696216d6309aaa902939d1b865b1d869d
     steps:
@@ -56,5 +57,6 @@ jobs:
       - run: make wasm
       - name: Committed src/wasm/ matches the rebuild
         run: |
-          git diff --stat --exit-code -- src/wasm ||
+          git status --porcelain -- src/wasm | tee /tmp/stale
+          [ ! -s /tmp/stale ] ||
             { echo "::error::src/wasm/ is stale. Run 'make wasm' and commit the result."; exit 1; }
