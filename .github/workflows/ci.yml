@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # deploy.yml calls this workflow, so nothing ships unless every job here passes.
+  workflow_call:
 
 # npm ci executes arbitrary lifecycle scripts from dependencies; keep the
 # default GITHUB_TOKEN read-only so a compromised package cannot push or
@@ -30,3 +32,29 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:build
+
+  # src/wasm/ is committed build output of vtracer-wasm/. Rebuild it and fail when
+  # the committed files differ, so the shipped binary always matches its source.
+  wasm:
+    runs-on: ubuntu-latest
+    env:
+      WASM_BINDGEN_VERSION: 0.2.126
+      WASM_BINDGEN_SHA256: 064948d58e2d6c0a745216477a639ba696216d6309aaa902939d1b865b1d869d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the pinned toolchain and wasm-bindgen CLI
+        run: |
+          (cd vtracer-wasm && rustup toolchain install)
+          name="wasm-bindgen-$WASM_BINDGEN_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL -o /tmp/wasm-bindgen.tar.gz \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$WASM_BINDGEN_VERSION/$name.tar.gz"
+          echo "$WASM_BINDGEN_SHA256  /tmp/wasm-bindgen.tar.gz" | sha256sum -c -
+          tar xzf /tmp/wasm-bindgen.tar.gz -C /tmp
+          echo "/tmp/$name" >> "$GITHUB_PATH"
+
+      - run: make wasm
+      - name: Committed src/wasm/ matches the rebuild
+        run: |
+          git diff --stat --exit-code -- src/wasm ||
+            { echo "::error::src/wasm/ is stale. Run 'make wasm' and commit the result."; exit 1; }

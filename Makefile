@@ -1,4 +1,4 @@
-.PHONY: install dev build preview test test-watch test-build lint format format-check typecheck ci clean hero demo
+.PHONY: install dev build preview test test-watch test-build lint format format-check typecheck ci wasm clean hero demo
 
 install:
 	npm install
@@ -35,6 +35,10 @@ typecheck:
 
 # Full local gate: everything CI runs, in one command.
 ci: lint typecheck test test-build
+
+# Rebuild src/wasm/ from vtracer-wasm/. Needs rustup and the wasm-bindgen CLI.
+wasm:
+	bash scripts/build-wasm.sh
 
 # Redraw the README banner, docs/hero.svg and docs/hero.png (needs Chromium + uv).
 hero:

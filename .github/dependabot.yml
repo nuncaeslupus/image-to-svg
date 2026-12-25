@@ -27,6 +27,9 @@ updates:
     directory: /vtracer-wasm
     schedule:
       interval: monthly
+    ignore:
+      # Must be the version vtracer itself depends on: any other one does not compile.
+      - dependency-name: visioncortex
     groups:
       all:
         patterns:

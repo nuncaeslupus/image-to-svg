@@ -9,7 +9,11 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 wasm-bindgen = "0.2"
 vtracer = { version = "=0.6.5", features = ["wasm"] }
-visioncortex = "=0.9.3"
+# Keep equal to the version vtracer depends on; its types are shared.
+visioncortex = "=0.8.10"
 
 [profile.release]
 opt-level = "s"
+# Keep the shipped binary small without a separate wasm-opt step.
+lto = true
+codegen-units = 1
