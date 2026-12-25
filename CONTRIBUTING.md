@@ -25,7 +25,8 @@ Rust. After changing the Rust source or its `Cargo.lock`, run `make wasm` and co
 the result; CI rebuilds it and fails when the bytes differ. It needs `rustup` (the
 toolchain is pinned in `vtracer-wasm/rust-toolchain.toml`) and `wasm-bindgen-cli` at
 the version in `Cargo.lock`; the script says which one when it is missing. A `wasm-bindgen` bump also needs its new
-version and SHA-256 in the `wasm` job of `ci.yml`.
+version and SHA-256 in the `wasm` job of `ci.yml`. Build on x86-64 Linux, as CI does:
+other hosts have not been checked for identical bytes.
 
 ## What a change should look like
 
