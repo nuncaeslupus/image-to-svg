@@ -19,6 +19,13 @@ make ci         # format check, lint, typecheck, unit tests, build test
 Node.js as in `.nvmrc` / `package.json` `engines`. Everything runs in the
 browser; there is no server to set up.
 
+`src/wasm/` is build output of `vtracer-wasm/`, committed so the app builds without
+Rust. After changing the Rust source or its `Cargo.lock`, run `make wasm` and commit
+the result; CI rebuilds it and fails when the bytes differ. It needs `rustup` (the
+toolchain is pinned in `vtracer-wasm/rust-toolchain.toml`) and `wasm-bindgen-cli` at
+the version in `Cargo.lock`; the script says which one when it is missing. A `wasm-bindgen` bump also needs its new
+version and SHA-256 in the `wasm` job of `ci.yml`.
+
 ## What a change should look like
 
 * **Commits** follow [Conventional Commits](https://www.conventionalcommits.org)
