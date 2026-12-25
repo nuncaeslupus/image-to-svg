@@ -284,9 +284,13 @@ function otsuThreshold(histogram: number[], total: number): number {
  * soft edge of a transparent image doesn't thicken into solid black. */
 const BW_ALPHA_MIN = 128;
 
+/** Luminance range, out of 255, within which light tones count as the same. */
+const ONE_TONE_SPREAD = 48;
+
 /** Where Black & white splits dark from light, or `null` when the image has no
- * visible pixel. An all-light drawing on transparent is one class, not two: its
- * lighter and darker tones all belong to the shape. */
+ * visible pixel. A drawing on transparent in close light tones (white with soft
+ * shading) is one class, not two. Tones further apart are detail to keep, such as
+ * the white glyph on a light-blue disc. */
 function bwThreshold(rgba: Uint8Array | Uint8ClampedArray): number | null {
   const histogram = new Array(256).fill(0);
   let total = 0;
@@ -298,7 +302,9 @@ function bwThreshold(rgba: Uint8Array | Uint8ClampedArray): number | null {
   if (total === 0) return null;
   const transparent = 1 - total / (rgba.length / 4);
   const darkest = histogram.findIndex((count) => count > 0);
-  if (transparent > 0.1 && darkest >= 128) return 127;
+  const lightest = histogram.reduce((last, count, i) => (count > 0 ? i : last), 0);
+  const oneTone = lightest - darkest <= ONE_TONE_SPREAD;
+  if (transparent > 0.1 && darkest >= 128 && oneTone) return 127;
   return otsuThreshold(histogram, total);
 }
 

@@ -35,7 +35,8 @@ version and SHA-256 in the `wasm` job of `ci.yml`.
   a test should say in a comment which image went wrong.
 * **Known problems** are listed in [`docs/known-issues.md`](docs/known-issues.md);
   check it before reporting.
-* CI (`.github/workflows/ci.yml`) runs the same gate as `make ci`.
+* CI (`.github/workflows/ci.yml`) runs the same gate as `make ci`, plus the browser smoke
+  test and the WASM rebuild check.
 
 ## Reporting a bug
 

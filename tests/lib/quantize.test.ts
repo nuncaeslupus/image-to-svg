@@ -189,6 +189,20 @@ describe("suggestInvert", () => {
     expect(suggestInvert(framed(LIGHT, DARK, 0), 3, 3)).toBe(false);
   });
 
+  it("keeps the detail inside a light logo on transparent", () => {
+    // Treating every light color as one class turned these into solid discs.
+    const pairs: [Rgb, Rgb][] = [
+      [[29, 161, 242], LIGHT], // blue disc, white glyph
+      [LIGHT, [255, 140, 0]], // white disc, orange glyph
+      [LIGHT, [153, 153, 153]], // white card, gray text
+    ];
+    for (const [disc, glyph] of pairs) {
+      const pixels = rgba([DARK, disc, glyph, DARK, DARK], [0, 255, 255, 0, 0]);
+      const buf = binarizeToBlack(pixels, suggestInvert(pixels, 5, 1));
+      expect(buf[7]).not.toBe(buf[11]);
+    }
+  });
+
   it("keeps every tone of a two-tone light shape on transparent", () => {
     const tones = rgba([DARK, LIGHT, [215, 215, 215], DARK, DARK], [0, 255, 255, 0, 0]);
     expect(suggestInvert(tones, 5, 1)).toBe(true);
