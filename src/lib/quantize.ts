@@ -342,9 +342,9 @@ function isDark(rgba: Uint8Array | Uint8ClampedArray, i: number, threshold: numb
 
 /**
  * Whether Black & white should start inverted: the subject is assumed to be
- * whatever the image's border is not. True when most of the border is dark, or
- * when it is mostly transparent and the image has no dark pixels at all (a white
- * logo on transparent, which would otherwise trace to nothing).
+ * whatever the image's border is not. True when most of the border is dark. With a
+ * mostly transparent border, true when nothing visible is dark and the lighter
+ * tone covers more than the other: a white logo, with or without an accent.
  */
 export function suggestInvert(
   rgba: Uint8Array | Uint8ClampedArray,
@@ -367,10 +367,13 @@ export function suggestInvert(
   }
   if (dark * 2 > border) return true;
   if (clear * 2 <= border) return false;
+  let balance = 0; // lighter minus darker pixels
   for (let i = 0; i < rgba.length; i += 4) {
-    if (rgba[i + 3] >= BW_ALPHA_MIN && isDark(rgba, i, threshold)) return false;
+    if (rgba[i + 3] < BW_ALPHA_MIN) continue;
+    if (isDark(rgba, i, 127)) return false;
+    balance += isDark(rgba, i, threshold) ? -1 : 1;
   }
-  return true;
+  return balance > 0;
 }
 
 /** `[r, g, b]` → `"#rrggbb"`. */

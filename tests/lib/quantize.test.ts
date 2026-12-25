@@ -203,6 +203,14 @@ describe("suggestInvert", () => {
     }
   });
 
+  it("starts from the main tone of a light logo on transparent, not its accent", () => {
+    const logo = (main: Rgb, accent: Rgb) =>
+      rgba([DARK, main, main, main, accent, DARK, DARK, DARK], [0, 255, 255, 255, 255, 0, 0, 0]);
+    expect(suggestInvert(logo(LIGHT, [255, 140, 0]), 8, 1)).toBe(true);
+    expect(suggestInvert(logo([255, 140, 0], LIGHT), 8, 1)).toBe(false);
+    expect(suggestInvert(logo(LIGHT, DARK), 8, 1)).toBe(false); // has dark lines: trace those
+  });
+
   it("keeps every tone of a two-tone light shape on transparent", () => {
     const tones = rgba([DARK, LIGHT, [215, 215, 215], DARK, DARK], [0, 255, 255, 0, 0]);
     expect(suggestInvert(tones, 5, 1)).toBe(true);
