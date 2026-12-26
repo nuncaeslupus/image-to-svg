@@ -1,5 +1,11 @@
 # image-to-svg
 
+**Convert raster images to SVG in the browser, free and without uploading anything.**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nuncaeslupus/image-to-svg/main/docs/hero.png" width="100%" alt="Image to SVG: a pixelated landscape picture goes through upload, edit, trace and export, and comes out as clean vector paths with the pen tool's anchors on one ridge; free, private, no ads, and works offline">
+</p>
+
 <!-- claude-arsenal:attribution: added by claude-arsenal's /init. Delete this block to drop it (it is not put back), or set `attribution = false` in the arsenal config.toml. -->
 [![Built with claude-arsenal](https://img.shields.io/badge/built%20with-claude--arsenal-d97756)](https://github.com/nuncaeslupus/claude-arsenal)
 <!-- /claude-arsenal:attribution -->
@@ -11,18 +17,12 @@
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/nuncaeslupus/image-to-svg)
 [![Context7](https://img.shields.io/badge/Context7-docs-0a7cff)](https://context7.com/nuncaeslupus/image-to-svg)
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/nuncaeslupus/image-to-svg/main/docs/hero.png" width="100%" alt="Image to SVG: a pixelated landscape picture goes through upload, edit, trace and export, and comes out as clean vector paths with the pen tool's anchors on one ridge; free, private, no ads, and works offline">
-</p>
-
-**Convert raster images to SVG in the browser, free and without uploading anything.**
+<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/image-to-svg/demo/demo.gif" alt="Promo video: a small picture breaks into blocks when enlarged; traced to SVG in the browser it stays sharp when zoomed in, with no upload and no account, and it works offline" width="820"></p>
 
 Raster-to-vector conversion is the feature most online converters put behind a
 paywall or an upload. image-to-svg runs the [VTracer](https://github.com/visioncortex/vtracer)
 engine as WebAssembly on your own device: no server, no upload limit, no account,
 and it keeps working offline once loaded.
-
-<p align="center"><img src="https://raw.githubusercontent.com/nuncaeslupus/image-to-svg/demo/demo.gif" alt="Promo video: a small picture breaks into blocks when enlarged; traced to SVG in the browser it stays sharp when zoomed in, with no upload and no account, and it works offline" width="820"></p>
 
 ## Quick start
 
